@@ -37,7 +37,7 @@ class RoleService
     {
         $role = $this->find($id);
         if (in_array($role->name, ConstantsHelper::STATIC_ROLE, true)) {
-            throw new AppException(__('message.role.static', ['role' => $role->name]), 403);
+            throw new AppException('Role ' . $role->name . ' tidak bisa diubah.', 403);
         }
 
         return $role;
@@ -70,7 +70,7 @@ class RoleService
         DB::transaction(function () use ($id) {
             $role = $this->findEditable($id);
             if ($role->users()->exists()) {
-                throw new AppException(__('message.role.in_use'), 409);
+                throw new AppException('Role masih dipakai oleh user, tidak bisa dihapus.', 409);
             }
 
             $role->delete();
@@ -125,7 +125,7 @@ class RoleService
                 }
                 $html = '';
                 if ($user->can('role.permission')) {
-                    $html .= FunctionHelper::renderDropdownMenuItem('permission-data', '<i class="ph-duotone ph-key"></i>' . e(__('app.Manage Permissions')), '', route('user_management.role.permission', SecurityHelper::encode($row->id)));
+                    $html .= FunctionHelper::renderDropdownMenuItem('permission-data', '<i class="ph-duotone ph-key"></i>Kelola Hak Akses', '', route('user_management.role.permission', SecurityHelper::encode($row->id)));
                 }
                 $standard = FunctionHelper::standardDatatableAction('role');
                 if ($html && $standard) {

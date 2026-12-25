@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 /**
  * Format baku response AJAX: { status, message, data }.
  * Dibaca oleh public/assets/app/js/base-ajax.js (res.status === "success").
- * $msg boleh kunci terjemahan (ConstantsHelper::MSG_*, 'message.x') atau teks yang sudah diterjemahkan.
+ * $msg = teks pesan; pesan CRUD umum pakai ConstantsHelper::MSG_*.
  */
 class ResponseHelper
 {
@@ -15,7 +15,7 @@ class ResponseHelper
     {
         return response()->json([
             'status' => 'success',
-            'message' => __($msg ?? ConstantsHelper::MSG_SUCCESS_PROCESS),
+            'message' => $msg ?? ConstantsHelper::MSG_SUCCESS_PROCESS,
             'data' => $data,
         ]);
     }
@@ -24,7 +24,7 @@ class ResponseHelper
     {
         $response = [
             'status' => 'error',
-            'message' => __($msg ?? ConstantsHelper::MSG_FAILED_PROCESS),
+            'message' => $msg ?? ConstantsHelper::MSG_FAILED_PROCESS,
             'data' => $data,
         ];
 

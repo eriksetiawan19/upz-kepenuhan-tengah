@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\View;
  * - $route       : nama route entity (default = $prefix)
  * - $module      : grup route (mis. 'user_management'); $routePrefix = "$module.$route"
  * - $web         : ['title', 'page'] untuk layout
- * - $title       : kunci terjemahan (mis. 'app.Users'), diterjemahkan layout saat render —
- *                  jangan panggil __() di constructor (cukup kuncinya).
+ * - $title       : judul halaman (Bahasa Indonesia)
  */
 abstract class Controller
 {

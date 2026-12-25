@@ -46,6 +46,6 @@ class MosqueStaff extends Authenticatable
     /** Keterangan singkat di header (pengganti nama role pada akun pengurus). */
     public function roleNames(): string
     {
-        return $this->mosque->name ?? __('app.Mosque');
+        return $this->mosque->name ?? 'Masjid';
     }
 }

@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 class DashboardController extends Controller
 {
     protected $prefix = 'dashboard';
-    protected $title = 'app.Dashboard';
+    protected $title = 'Dashboard';
 
     public function index()
     {

@@ -78,8 +78,8 @@ class FunctionHelper
         $content = trim($slot);
         if ($content === '') {
             $content = match (true) {
-                $isDelete => '<i class="ph-duotone ph-trash"></i>' . e(__('app.Delete')),
-                $isEdit => '<i class="ph-duotone ph-pencil-simple"></i>' . e(__('app.Edit')),
+                $isDelete => '<i class="ph-duotone ph-trash"></i>Hapus',
+                $isEdit => '<i class="ph-duotone ph-pencil-simple"></i>Edit',
                 default => 'Menu',
             };
         }
@@ -157,12 +157,12 @@ class FunctionHelper
         return trim(str_replace(['[]', '[', ']'], ['', '_', ''], $name), '_');
     }
 
-    /** Opsi kode negara x-form-phone: [iso, name (terjemahan), dial, flag (emoji)]. */
+    /** Opsi kode negara x-form-phone: [iso, name, dial, flag (emoji)]. */
     public static function phoneCountries(): array
     {
         return array_map(fn($c) => [
             'iso' => $c[0],
-            'name' => __('app.' . $c[1]),
+            'name' => $c[1],
             'dial' => $c[2],
             // Emoji bendera dari kode ISO (regional indicator symbol).
             'flag' => implode('', array_map(fn($char) => mb_chr(0x1F1E6 + ord($char) - ord('A')), str_split($c[0]))),

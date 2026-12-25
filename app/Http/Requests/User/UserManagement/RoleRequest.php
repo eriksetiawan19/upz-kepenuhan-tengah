@@ -25,6 +25,6 @@ class RoleRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['name' => __('validation.attributes.role_name')];
+        return ['name' => 'nama role'];
     }
 }

@@ -20,7 +20,7 @@ class EnsureUserIsActive
             Auth::guard($guard)->logout();
             $request->session()->regenerateToken();
 
-            $message = __('message.auth.deactivated');
+            $message = 'Akun anda sudah dinonaktifkan, hubungi administrator.';
             if ($request->expectsJson()) {
                 return ResponseHelper::errorResponse($message, null, null, 401);
             }

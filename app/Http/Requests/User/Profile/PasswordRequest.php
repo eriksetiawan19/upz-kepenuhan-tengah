@@ -6,7 +6,7 @@ use App\Helpers\ConstantsHelper;
 use App\Helpers\FunctionHelper;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Ganti password sendiri; dipakai pengurus (/u/profile) dan masjid (/mosque/profile). */
+/** Ganti password sendiri; dipakai pengurus (/u/profile) dan masjid (/m/profile). */
 class PasswordRequest extends FormRequest
 {
     public function authorize(): bool
@@ -26,7 +26,7 @@ class PasswordRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'password' => __('validation.attributes.new_password'),
+            'password' => 'password baru',
         ];
     }
 }

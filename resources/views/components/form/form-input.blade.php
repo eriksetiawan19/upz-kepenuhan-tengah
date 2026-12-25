@@ -49,7 +49,7 @@
         <span class="input-group-text">{{ $append }}</span>
     @endif
     @if ($isPassword)
-        <button type="button" class="btn btn-light border" data-app-password-toggle="#{{ $id }}" aria-label="{{ __('app.Show password') }}"><i class="ph ph-eye"></i></button>
+        <button type="button" class="btn btn-light border" data-app-password-toggle="#{{ $id }}" aria-label="Tampilkan password"><i class="ph ph-eye"></i></button>
     @endif
 
     @if ($inputGroup || $icon)

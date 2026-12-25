@@ -11,7 +11,6 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Sumber tunggal daftar permission. Idempoten: aman dijalankan ulang setiap ada modul baru.
  * Permission baru otomatis disinkronkan ke role Root.
- * group_name & description = kunci lang/id/permission.php (ditampilkan lewat __('permission.' . ...)).
  */
 class PermissionGroupSeeder extends Seeder
 {
@@ -19,49 +18,49 @@ class PermissionGroupSeeder extends Seeder
     {
         return [
             [
-                'group_name' => 'Mosques',
+                'group_name' => 'Masjid',
                 'permissions' => [
-                    ['name' => 'mosque.view', 'description' => 'View mosques'],
-                    ['name' => 'mosque.create', 'description' => 'Create mosques'],
-                    ['name' => 'mosque.edit', 'description' => 'Edit mosques'],
-                    ['name' => 'mosque.delete', 'description' => 'Delete mosques'],
+                    ['name' => 'mosque.view', 'description' => 'Melihat daftar masjid'],
+                    ['name' => 'mosque.create', 'description' => 'Menambah masjid'],
+                    ['name' => 'mosque.edit', 'description' => 'Mengedit masjid'],
+                    ['name' => 'mosque.delete', 'description' => 'Menghapus masjid'],
                 ],
             ],
             [
-                'group_name' => 'Mosque Staff',
+                'group_name' => 'Petugas Masjid',
                 'permissions' => [
-                    ['name' => 'mosque_staff.view', 'description' => 'View mosque staff'],
-                    ['name' => 'mosque_staff.create', 'description' => 'Create mosque staff'],
-                    ['name' => 'mosque_staff.edit', 'description' => 'Edit mosque staff'],
-                    ['name' => 'mosque_staff.delete', 'description' => 'Delete mosque staff'],
-                    ['name' => 'mosque_staff.reset_password', 'description' => 'Reset mosque staff passwords'],
+                    ['name' => 'mosque_staff.view', 'description' => 'Melihat daftar petugas masjid'],
+                    ['name' => 'mosque_staff.create', 'description' => 'Menambah petugas masjid'],
+                    ['name' => 'mosque_staff.edit', 'description' => 'Mengedit petugas masjid'],
+                    ['name' => 'mosque_staff.delete', 'description' => 'Menghapus petugas masjid'],
+                    ['name' => 'mosque_staff.reset_password', 'description' => 'Mereset password petugas masjid'],
                 ],
             ],
             [
-                'group_name' => 'Roles & Permissions',
+                'group_name' => 'Role & Hak Akses',
                 'permissions' => [
-                    ['name' => 'role.view', 'description' => 'View roles'],
-                    ['name' => 'role.create', 'description' => 'Create roles'],
-                    ['name' => 'role.edit', 'description' => 'Edit roles'],
-                    ['name' => 'role.delete', 'description' => 'Delete roles'],
-                    ['name' => 'role.permission', 'description' => 'Manage role permissions'],
+                    ['name' => 'role.view', 'description' => 'Melihat daftar role'],
+                    ['name' => 'role.create', 'description' => 'Menambah role'],
+                    ['name' => 'role.edit', 'description' => 'Mengedit role'],
+                    ['name' => 'role.delete', 'description' => 'Menghapus role'],
+                    ['name' => 'role.permission', 'description' => 'Mengelola hak akses role'],
                 ],
             ],
             [
-                'group_name' => 'Users',
+                'group_name' => 'User',
                 'permissions' => [
-                    ['name' => 'user.view', 'description' => 'View users'],
-                    ['name' => 'user.create', 'description' => 'Create users'],
-                    ['name' => 'user.edit', 'description' => 'Edit users'],
-                    ['name' => 'user.delete', 'description' => 'Delete users'],
-                    ['name' => 'user.reset_password', 'description' => 'Reset user passwords'],
+                    ['name' => 'user.view', 'description' => 'Melihat daftar user'],
+                    ['name' => 'user.create', 'description' => 'Menambah user'],
+                    ['name' => 'user.edit', 'description' => 'Mengedit user'],
+                    ['name' => 'user.delete', 'description' => 'Menghapus user'],
+                    ['name' => 'user.reset_password', 'description' => 'Mereset password user'],
                 ],
             ],
             [
-                'group_name' => 'Activity Log',
+                'group_name' => 'Log Aktivitas',
                 'permissions' => [
-                    ['name' => 'activity_log.view', 'description' => 'View own activity log'],
-                    ['name' => 'activity_log.view_all', 'description' => 'View activity log of all users'],
+                    ['name' => 'activity_log.view', 'description' => 'Melihat log aktivitas milik sendiri'],
+                    ['name' => 'activity_log.view_all', 'description' => 'Melihat log aktivitas semua user dan masjid'],
                 ],
             ],
         ];

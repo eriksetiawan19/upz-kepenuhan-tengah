@@ -15,7 +15,7 @@ class RoleController extends Controller
     protected $viewFolder = ConstantsHelper::VIEW_USER_FOLDER . 'user-management.role.';
     protected $module = 'user_management';
     protected $prefix = 'role';
-    protected $title = 'app.Roles & Permissions';
+    protected $title = 'Role & Hak Akses';
 
     public function __construct(private RoleService $service)
     {
@@ -59,7 +59,7 @@ class RoleController extends Controller
     {
         $data = $this->service->permissionData(SecurityHelper::decodeOrFail($id));
         $data['encodedId'] = $id;
-        $data['web'] = ['title' => __('app.Permissions of :role', ['role' => $data['role']->name]), 'page' => $this->prefix];
+        $data['web'] = ['title' => 'Hak Akses ' . $data['role']->name, 'page' => $this->prefix];
 
         return view($this->viewFolder . 'permission', $data);
     }
@@ -68,6 +68,6 @@ class RoleController extends Controller
     {
         $this->service->syncPermissions(SecurityHelper::decodeOrFail($id), $request->validated()['permissions']);
 
-        return ResponseHelper::successResponse('message.permission_saved');
+        return ResponseHelper::successResponse('Hak akses berhasil disimpan');
     }
 }

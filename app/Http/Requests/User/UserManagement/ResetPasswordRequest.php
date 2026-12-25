@@ -23,7 +23,7 @@ class ResetPasswordRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'password' => __('validation.attributes.new_password'),
+            'password' => 'password baru',
         ];
     }
 }

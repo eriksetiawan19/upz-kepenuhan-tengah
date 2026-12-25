@@ -15,7 +15,7 @@ class MosqueController extends Controller
     protected $viewFolder = ConstantsHelper::VIEW_USER_FOLDER . 'master.mosque.';
     protected $module = 'master';
     protected $prefix = 'mosque';
-    protected $title = 'app.Mosques';
+    protected $title = 'Masjid';
 
     public function __construct(private MosqueService $service)
     {
@@ -30,7 +30,7 @@ class MosqueController extends Controller
     public function map()
     {
         return view($this->viewFolder . 'map', [
-            'web' => ['title' => 'app.Mosque Map', 'page' => $this->prefix],
+            'web' => ['title' => 'Peta Sebaran Masjid', 'page' => $this->prefix],
             'points' => $this->service->mapPoints(),
             'total' => $this->service->total(),
         ]);

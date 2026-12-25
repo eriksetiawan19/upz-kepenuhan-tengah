@@ -1,7 +1,7 @@
 {{--
     Select biasa (native). Opsi: ['a' => 'A'] | ['A', 'B'] | [['id' => 1, 'text' => 'A']] | koleksi {id, text}; opsi tambahan lewat slot.
-        <x-form-select name="gender" :label="__('app.Gender')" :options="['M' => __('app.Male'), 'F' => __('app.Female')]" required />
-        <x-form-select id="filter_status" :options="ConstantsHelper::statusActiveOptions()" :placeholder="__('app.All statuses')" size="sm" bare class="w-auto" />
+        <x-form-select name="gender" label="Jenis Kelamin" :options="['M' => 'Laki-laki', 'F' => 'Perempuan']" required />
+        <x-form-select id="filter_status" :options="ConstantsHelper::STATUS_ACTIVE" placeholder="Semua status" size="sm" bare class="w-auto" />
     placeholder → opsi kosong pertama (default "Select {label}" sesuai bahasa); :placeholder="false" untuk tanpa opsi kosong.
     value       → nilai terpilih; array bila multiple.
 --}}
@@ -21,7 +21,7 @@
 ])
 @php
     $id = $id ?? FunctionHelper::formId($name);
-    $placeholder = $placeholder ?? ($label ? __('app.Select :label', ['label' => $label]) : null);
+    $placeholder = $placeholder ?? ($label ? 'Pilih ' . $label : null);
 @endphp
 <x-form-group :id="$id" :label="$label" :required="$required" :help="$help" :bare="$bare" :class="$groupClass">
     <select id="{{ $id }}" @if ($name) name="{{ $name }}" @endif @if ($multiple) multiple @endif

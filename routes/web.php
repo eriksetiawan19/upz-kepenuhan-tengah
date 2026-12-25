@@ -25,8 +25,8 @@ Route::middleware(['auth:web', 'active'])->prefix('select2')->name('select2.')->
 /* ---------------------------------------------------------------------
  * Masjid (guard mosque). Semua route bernama mosque.* — dipakai FunctionHelper::guard().
  * --------------------------------------------------------------------- */
-Route::prefix('mosque')->name('mosque.')->group(function () {
-    // Alamat login masjid yang lama.
+Route::prefix('m')->name('mosque.')->group(function () {
+    // Halaman login masjid = halaman login bersama.
     Route::redirect('/login', '/login');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth:mosque');

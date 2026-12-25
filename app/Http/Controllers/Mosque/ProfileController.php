@@ -8,11 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\User\Profile\PasswordRequest;
 use App\Services\ProfileService;
 
-/** Profil petugas & masjidnya: data hanya dilihat (diubah oleh pengurus UPZ), password bisa diganti sendiri. */
+/** Profil akun petugas (dibuka dari menu user di header): data hanya dilihat, password bisa diganti sendiri. */
 class ProfileController extends Controller
 {
     protected $prefix = 'mosque_profile';
-    protected $title = 'app.Mosque Profile';
+    protected $title = 'Profil Saya';
 
     public function __construct(private ProfileService $service)
     {
@@ -28,6 +28,6 @@ class ProfileController extends Controller
     {
         $this->service->updatePassword(auth('mosque')->user(), $request->validated()['password']);
 
-        return ResponseHelper::successResponse('message.password_changed');
+        return ResponseHelper::successResponse('Password berhasil diganti');
     }
 }

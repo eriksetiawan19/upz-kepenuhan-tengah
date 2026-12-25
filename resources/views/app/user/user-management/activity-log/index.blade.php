@@ -2,21 +2,21 @@
     <div class="card">
         <div class="card-body">
             <div class="mb-4">
-                <button class="btn btn-light btn-sm" id="datatable_columns">{{ __('app.Columns') }}</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
-                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="{{ __('app.Search description...') }}" />
+                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="Cari keterangan..." />
                 </div>
                 <div class="col-sm-4 col-lg-3">
-                    <x-form-date id="filter_date" mode="range" :placeholder="__('app.Date range')" size="sm" bare />
+                    <x-form-date id="filter_date" mode="range" placeholder="Rentang tanggal" size="sm" bare />
                 </div>
                 <div class="col-sm-4 col-lg-3">
-                    <x-form-select id="filter_action" :options="\App\Helpers\LogHelper::ACTIONS" :placeholder="__('app.All actions')" size="sm" bare />
+                    <x-form-select id="filter_action" :options="\App\Helpers\LogHelper::ACTIONS" placeholder="Semua aksi" size="sm" bare />
                 </div>
                 @can("$permission.view_all")
                     <div class="col-sm-4 col-lg-3">
-                        <x-form-select2-ajax id="filter_user" :url="route('select2.user')" :placeholder="__('app.All users')" size="sm" bare />
+                        <x-form-select2-ajax id="filter_user" :url="route('select2.user')" placeholder="Semua user" size="sm" bare />
                     </div>
                 @endcan
             </div>
@@ -25,13 +25,13 @@
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
-                    <th>{{ __('app.Time') }}</th>
-                    <th>{{ __('app.User') }}</th>
-                    <th>{{ __('app.Action') }}</th>
-                    <th>{{ __('app.Description') }}</th>
-                    <th>{{ __('app.Device') }}</th>
+                    <th>Waktu</th>
+                    <th>User</th>
+                    <th>Aksi</th>
+                    <th>Keterangan</th>
+                    <th>Perangkat</th>
                     <th>IP</th>
-                    <th class="text-end">{{ __('app.Detail') }}</th>
+                    <th class="text-end">Detail</th>
                 </tr>
             </thead>
         </table>
@@ -41,17 +41,17 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="modal_detail_title">{{ __('app.Activity Detail') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('app.Close') }}"></button>
+                    <h5 class="modal-title" id="modal_detail_title">Detail Aktivitas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
                     <table class="table table-sm mb-3">
                         <tbody>
-                            <tr><td class="text-muted" style="width: 9rem">{{ __('app.Time') }}</td><td id="detail_created_at"></td></tr>
-                            <tr><td class="text-muted">{{ __('app.User') }}</td><td id="detail_user"></td></tr>
-                            <tr><td class="text-muted">{{ __('app.Action') }}</td><td id="detail_action"></td></tr>
-                            <tr><td class="text-muted">{{ __('app.Description') }}</td><td id="detail_description"></td></tr>
-                            <tr><td class="text-muted">{{ __('app.Device') }}</td><td id="detail_device"></td></tr>
+                            <tr><td class="text-muted" style="width: 9rem">Waktu</td><td id="detail_created_at"></td></tr>
+                            <tr><td class="text-muted">User</td><td id="detail_user"></td></tr>
+                            <tr><td class="text-muted">Aksi</td><td id="detail_action"></td></tr>
+                            <tr><td class="text-muted">Keterangan</td><td id="detail_description"></td></tr>
+                            <tr><td class="text-muted">Perangkat</td><td id="detail_device"></td></tr>
                             <tr><td class="text-muted">IP</td><td id="detail_ip"></td></tr>
                         </tbody>
                     </table>
@@ -59,7 +59,7 @@
                     <pre class="bg-body-tertiary rounded p-3 mb-0 fs-7" style="max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-all;" id="detail_data"></pre>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('app.Close') }}</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
         </div>
@@ -147,7 +147,7 @@
                     searchable: false,
                     className: 'text-end',
                     render: function() {
-                        return '<button type="button" class="btn btn-icon btn-sm btn-light show-detail" aria-label="' + __('View detail') + '"><i class="ph ph-eye"></i></button>';
+                        return '<button type="button" class="btn btn-icon btn-sm btn-light show-detail" aria-label="' + 'Lihat detail' + '"><i class="ph ph-eye"></i></button>';
                     }
                 }],
             });

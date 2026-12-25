@@ -37,7 +37,7 @@ class AuthService
             'model' => MosqueStaff::class,
             'email' => false,
             'home' => 'mosque.dashboard.index',
-            'path' => '/mosque/',
+            'path' => '/m/',
         ],
     ];
 
@@ -49,7 +49,7 @@ class AuthService
             $seconds = RateLimiter::availableIn($key);
 
             return ResponseHelper::errorResponse(
-                __('message.auth.throttle', ['seconds' => $seconds]),
+                "Terlalu banyak percobaan gagal. Coba lagi dalam $seconds detik.",
                 'throttle',
                 ['second' => $seconds],
                 429
@@ -62,16 +62,16 @@ class AuthService
             RateLimiter::hit($key, self::LOCK_SECONDS);
             $left = RateLimiter::remaining($key, self::MAX_ATTEMPTS);
 
-            $message = __('message.auth.failed');
+            $message = 'Username/email atau password salah.';
             if ($left > 0 && $left <= 2) {
-                $message .= ' ' . __('message.auth.attempts_left', ['count' => $left]);
+                $message .= " Sisa $left percobaan.";
             }
 
             return ResponseHelper::errorResponse($message, 'credential', null, 422);
         }
 
         if (!$account->canSignIn()) {
-            return ResponseHelper::errorResponse('message.auth.inactive', 'inactive', null, 403);
+            return ResponseHelper::errorResponse('Akun anda nonaktif, hubungi administrator.', 'inactive', null, 403);
         }
 
         RateLimiter::clear($key);
@@ -85,7 +85,7 @@ class AuthService
         ])->saveQuietly();
         LogHelper::login($guard);
 
-        return ResponseHelper::successResponse('message.auth.success', [
+        return ResponseHelper::successResponse('Berhasil login', [
             'redirect' => $this->intendedUrl($req, $guard),
         ]);
     }

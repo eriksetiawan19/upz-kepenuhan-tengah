@@ -53,7 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Tanpa permission → 403.
         $exceptions->render(function (UnauthorizedException $e, Request $request) {
-            $message = __('message.error.forbidden');
+            $message = 'Anda tidak memiliki akses ke halaman/aksi ini.';
             if ($request->expectsJson()) {
                 return ResponseHelper::errorResponse($message, null, null, 403);
             }

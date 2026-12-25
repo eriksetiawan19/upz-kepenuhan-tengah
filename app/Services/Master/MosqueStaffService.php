@@ -107,7 +107,7 @@ class MosqueStaffService
                     $html .= FunctionHelper::renderDropdownMenuItem('edit-data');
                 }
                 if ($auth->can('mosque_staff.reset_password')) {
-                    $html .= FunctionHelper::renderDropdownMenuItem('reset-password', '<i class="ph-duotone ph-lock-key"></i>' . e(__('app.Reset Password')));
+                    $html .= FunctionHelper::renderDropdownMenuItem('reset-password', '<i class="ph-duotone ph-lock-key"></i>Reset Password');
                 }
                 if ($auth->can('mosque_staff.delete')) {
                     $html .= FunctionHelper::dropdownDivider() . FunctionHelper::renderDropdownMenuItem('delete-data');

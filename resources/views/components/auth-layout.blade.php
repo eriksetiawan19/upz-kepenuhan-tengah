@@ -23,13 +23,13 @@
             <div class="app-auth-footer">
                 <span>{{ date('Y') }} &copy; {{ config('app.name') }}</span>
                 <div class="dropup">
-                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('app.Change theme') }}">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ganti tema">
                         <i data-app-theme-icon class="ph-duotone ph-sun"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li><button type="button" class="dropdown-item" data-app-theme-mode-value="light"><i class="ph-duotone ph-sun"></i>{{ __('app.Light') }}</button></li>
-                        <li><button type="button" class="dropdown-item" data-app-theme-mode-value="dark"><i class="ph-duotone ph-moon-stars"></i>{{ __('app.Dark') }}</button></li>
-                        <li><button type="button" class="dropdown-item" data-app-theme-mode-value="system"><i class="ph-duotone ph-desktop"></i>{{ __('app.System') }}</button></li>
+                        <li><button type="button" class="dropdown-item" data-app-theme-mode-value="light"><i class="ph-duotone ph-sun"></i>Terang</button></li>
+                        <li><button type="button" class="dropdown-item" data-app-theme-mode-value="dark"><i class="ph-duotone ph-moon-stars"></i>Gelap</button></li>
+                        <li><button type="button" class="dropdown-item" data-app-theme-mode-value="system"><i class="ph-duotone ph-desktop"></i>Ikuti sistem</button></li>
                     </ul>
                 </div>
             </div>
@@ -43,21 +43,21 @@
                 </span>
 
                 <div>
-                    <h2>{{ __('app.Zakat receipt recap, neat and transparent.') }}</h2>
-                    <p class="mb-4">{{ __('app.Mosques report their zakat receipts, UPZ monitors and compiles the village recap in one place.') }}</p>
+                    <h2>Rekap penerimaan zakat, rapi dan transparan.</h2>
+                    <p class="mb-4">Masjid melaporkan penerimaan zakat, UPZ memantau dan menyusun rekap kelurahan di satu tempat.</p>
                     <div class="app-auth-features">
                         <div class="app-auth-feature">
                             <i class="ph-duotone ph-mosque"></i>
-                            <span><strong>{{ __('app.Input from each mosque') }}</strong><small>{{ __('app.Each mosque reports its own recap') }}</small></span>
+                            <span><strong>Input dari setiap masjid</strong><small>Setiap masjid melaporkan rekapnya sendiri</small></span>
                         </div>
                         <div class="app-auth-feature">
                             <i class="ph-duotone ph-chart-bar"></i>
-                            <span><strong>{{ __('app.Automatic village recap') }}</strong><small>{{ __('app.Totals are calculated without manual recounting') }}</small></span>
+                            <span><strong>Rekap kelurahan otomatis</strong><small>Total terhitung tanpa rekap ulang manual</small></span>
                         </div>
                     </div>
                 </div>
 
-                <small class="opacity-75">{{ __('app.Zakat Collection Unit of Kepenuhan Tengah Village') }}</small>
+                <small class="opacity-75">Unit Pengumpul Zakat Kelurahan Kepenuhan Tengah</small>
             </div>
         </div>
     </div>

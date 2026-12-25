@@ -41,7 +41,7 @@ class ActivityLog extends Model
     public function actorSubtitle(): string
     {
         if ($this->mosque_id) {
-            return ($this->mosque->name ?? __('app.Mosque')) . ' · @' . ($this->mosqueStaff->username ?? '-');
+            return ($this->mosque->name ?? 'Masjid') . ' · @' . ($this->mosqueStaff->username ?? '-');
         }
 
         return '@' . ($this->user->username ?? '-');

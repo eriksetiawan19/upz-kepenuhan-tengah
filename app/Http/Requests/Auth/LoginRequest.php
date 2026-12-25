@@ -23,7 +23,7 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'username' => __('validation.attributes.username_or_email'),
+            'username' => 'username/email',
         ];
     }
 

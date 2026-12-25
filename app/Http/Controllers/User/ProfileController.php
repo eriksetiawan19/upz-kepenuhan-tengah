@@ -12,7 +12,7 @@ use App\Services\ProfileService;
 class ProfileController extends Controller
 {
     protected $prefix = 'profile';
-    protected $title = 'app.My Profile';
+    protected $title = 'Profil Saya';
 
     public function __construct(private ProfileService $service)
     {
@@ -35,6 +35,6 @@ class ProfileController extends Controller
     {
         $this->service->updatePassword($request->user(), $request->validated()['password']);
 
-        return ResponseHelper::successResponse('message.password_changed');
+        return ResponseHelper::successResponse('Password berhasil diganti');
     }
 }

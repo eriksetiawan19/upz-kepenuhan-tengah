@@ -9,7 +9,7 @@
 @endphp
 <header class="app-header" id="app_header" data-app-header>
     <div class="app-header-start">
-        <button type="button" class="app-header-btn d-lg-none" data-app-toggle="sidebar-drawer" aria-label="{{ __('app.Open menu') }}">
+        <button type="button" class="app-header-btn d-lg-none" data-app-toggle="sidebar-drawer" aria-label="Buka menu">
             <i class="ph ph-list"></i>
         </button>
         {{-- Logo header hanya muncul di layar kecil (template); disembunyikan bila ada judul halaman agar tidak penuh. --}}
@@ -31,13 +31,13 @@
         <div class="app-header-group">
             {{-- Theme mode --}}
             <div class="dropdown">
-                <button type="button" class="app-header-btn" data-bs-toggle="dropdown" data-bs-offset="0,16" aria-expanded="false" aria-label="{{ __('app.Change theme') }}">
+                <button type="button" class="app-header-btn" data-bs-toggle="dropdown" data-bs-offset="0,16" aria-expanded="false" aria-label="Ganti tema">
                     <i data-app-theme-icon class="ph-duotone ph-sun"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><button type="button" class="dropdown-item" data-app-theme-mode-value="light"><i class="ph-duotone ph-sun"></i>{{ __('app.Light') }}</button></li>
-                    <li><button type="button" class="dropdown-item" data-app-theme-mode-value="dark"><i class="ph-duotone ph-moon-stars"></i>{{ __('app.Dark') }}</button></li>
-                    <li><button type="button" class="dropdown-item" data-app-theme-mode-value="system"><i class="ph-duotone ph-desktop"></i>{{ __('app.System') }}</button></li>
+                    <li><button type="button" class="dropdown-item" data-app-theme-mode-value="light"><i class="ph-duotone ph-sun"></i>Terang</button></li>
+                    <li><button type="button" class="dropdown-item" data-app-theme-mode-value="dark"><i class="ph-duotone ph-moon-stars"></i>Gelap</button></li>
+                    <li><button type="button" class="dropdown-item" data-app-theme-mode-value="system"><i class="ph-duotone ph-desktop"></i>Ikuti sistem</button></li>
                 </ul>
             </div>
         </div>
@@ -46,7 +46,7 @@
 
         {{-- User --}}
         <div class="dropdown">
-            <button type="button" class="app-user-toggle" data-bs-toggle="dropdown" data-bs-offset="0,13" aria-expanded="false" aria-label="{{ __('app.User menu') }}">
+            <button type="button" class="app-user-toggle" data-bs-toggle="dropdown" data-bs-offset="0,13" aria-expanded="false" aria-label="Menu pengguna">
                 <span class="app-avatar-wrap">
                     <span class="app-avatar">{{ $initials }}</span>
                     <span class="app-status-dot"></span>
@@ -71,12 +71,12 @@
                     </div>
                 </li>
                 <li><hr class="dropdown-divider" /></li>
-                <li><a class="dropdown-item" href="{{ $profileUrl }}"><i class="ph-duotone ph-user-circle"></i>{{ $isMosque ? __('app.Mosque Profile') : __('app.My Profile') }}</a></li>
+                <li><a class="dropdown-item" href="{{ $profileUrl }}"><i class="ph-duotone ph-user-circle"></i>Profil Saya</a></li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
                     <form method="POST" action="{{ $logoutUrl }}">
                         @csrf
-                        <button type="submit" class="dropdown-item text-danger"><i class="ph-duotone ph-sign-out"></i>{{ __('app.Sign Out') }}</button>
+                        <button type="submit" class="dropdown-item text-danger"><i class="ph-duotone ph-sign-out"></i>Keluar</button>
                     </form>
                 </li>
             </ul>

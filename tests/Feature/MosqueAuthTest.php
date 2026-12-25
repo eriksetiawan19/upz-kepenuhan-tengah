@@ -26,8 +26,8 @@ class MosqueAuthTest extends TestCase
 
     public function test_old_mosque_login_url_redirects_to_shared_login(): void
     {
-        $this->get('/mosque/login')->assertRedirect('/login');
-        $this->get('/mosque/dashboard')->assertRedirect('/login');
+        $this->get('/m/login')->assertRedirect('/login');
+        $this->get('/m/dashboard')->assertRedirect('/login');
     }
 
     public function test_mosque_can_login_and_logout(): void
@@ -42,12 +42,28 @@ class MosqueAuthTest extends TestCase
         $this->assertNotNull($staff->fresh()->last_login_at);
         $this->assertDatabaseHas('activity_logs', ['mosque_staff_id' => $staff->id, 'mosque_id' => $staff->mosque_id, 'user_id' => null, 'action' => 'LOGIN']);
 
-        $this->get('/mosque/dashboard')->assertOk()->assertSee($staff->name)->assertSee($staff->mosque->name)->assertSee('"page":"mosque_profile"', false);
-        $this->get('/mosque/profile')->assertOk()->assertSee($staff->mosque->name);
+        $this->get('/m/dashboard')->assertOk()->assertSee($staff->name)->assertSee($staff->mosque->name)->assertSee('"page":"mosque_staff"', false)->assertDontSee('"page":"mosque_profile"', false);
+        $this->get('/m/profile')->assertOk()->assertSee($staff->mosque->name);
 
-        $this->post('/mosque/logout')->assertRedirect('/login');
+        $this->post('/m/logout')->assertRedirect('/login');
         $this->assertGuest('mosque');
         $this->assertTrue(ActivityLog::where('mosque_staff_id', $staff->id)->where('action', 'LOGOUT')->exists());
+    }
+
+    public function test_dashboard_shows_only_own_mosque_profile(): void
+    {
+        $other = Mosque::factory()->create(['name' => 'Masjid Lain', 'latitude' => 1.1, 'longitude' => 100.5]);
+        $mosque = Mosque::factory()->create(['name' => 'Masjid Al-Ikhlas', 'address' => 'Jalan Melati 7', 'chairman_name' => 'Haji Umar']);
+        $this->actingAs($this->staff(['mosque_id' => $mosque->id]), 'mosque');
+
+        $this->get('/m/dashboard?mosque_id=' . $other->id)->assertOk()
+            ->assertSee('Masjid Al-Ikhlas')->assertSee('Jalan Melati 7')->assertSee('Haji Umar')
+            ->assertSee('Lokasi masjid belum diisi. Hubungi pengurus UPZ untuk menambahkannya.')
+            ->assertDontSee('id="mosque_map"', false)
+            ->assertDontSee('Masjid Lain');
+
+        $mosque->update(['latitude' => 1.0523, 'longitude' => 100.4611]);
+        $this->get('/m/dashboard')->assertOk()->assertSee('id="mosque_map"', false)->assertSee('data-lat="1.0523"', false);
     }
 
     public function test_intended_url_of_other_area_is_ignored(): void
@@ -57,6 +73,17 @@ class MosqueAuthTest extends TestCase
 
         $this->ajax()->post('/login', ['username' => 'al-ikhlas', 'password' => 'secret123'])
             ->assertJsonPath('data.redirect', route('mosque.dashboard.index'));
+    }
+
+    public function test_intended_url_of_mosque_area_is_opened_after_login(): void
+    {
+        $this->staff();
+        $this->get('/m/staff')->assertRedirect('/login');
+
+        $this->ajax()->post('/login', ['username' => 'al-ikhlas', 'password' => 'secret123'])
+            ->assertJsonPath('data.redirect', route('mosque.staff.index'));
+        $this->get('/m')->assertRedirect('/m/dashboard');
+        $this->withHeaders(['X-Requested-With' => '', 'Accept' => 'text/html'])->get('/m/tidak-ada')->assertNotFound()->assertSee('href="' . url('/m') . '"', false);
     }
 
     public function test_mosque_cannot_open_admin_area(): void
@@ -71,7 +98,7 @@ class MosqueAuthTest extends TestCase
     {
         $this->actingAs($this->root());
 
-        $this->get('/mosque/dashboard')->assertRedirect('/login');
+        $this->get('/m/dashboard')->assertRedirect('/login');
         $this->get('/login')->assertRedirect(route('dashboard.index'));
     }
 
@@ -86,11 +113,11 @@ class MosqueAuthTest extends TestCase
     public function test_deactivated_mosque_is_logged_out_on_next_request(): void
     {
         $staff = $this->staff();
-        $this->actingAs($staff, 'mosque')->get('/mosque/dashboard')->assertOk();
+        $this->actingAs($staff, 'mosque')->get('/m/dashboard')->assertOk();
 
         $staff->update(['is_active' => false]);
 
-        $this->get('/mosque/dashboard')->assertRedirect('/login');
+        $this->get('/m/dashboard')->assertRedirect('/login');
         $this->assertGuest('mosque');
     }
 
@@ -115,13 +142,13 @@ class MosqueAuthTest extends TestCase
         $staff = $this->staff();
         $this->actingAs($staff, 'mosque');
 
-        $this->ajax()->put('/mosque/profile/password', [
+        $this->ajax()->put('/m/profile/password', [
             'current_password' => 'wrong',
             'password' => 'newsecret123',
             'password_confirmation' => 'newsecret123',
         ])->assertStatus(422)->assertJsonValidationErrors('current_password');
 
-        $this->ajax()->put('/mosque/profile/password', [
+        $this->ajax()->put('/m/profile/password', [
             'current_password' => 'secret123',
             'password' => 'newsecret123',
             'password_confirmation' => 'newsecret123',
@@ -159,7 +186,7 @@ class MosqueAuthTest extends TestCase
 
         // Menonaktifkan satu petugas tidak memengaruhi petugas lain di masjid yang sama.
         $first->update(['is_active' => false]);
-        $this->get('/mosque/dashboard')->assertOk();
+        $this->get('/m/dashboard')->assertOk();
     }
 
     public function test_staff_of_inactive_mosque_cannot_login(): void
@@ -174,13 +201,13 @@ class MosqueAuthTest extends TestCase
     {
         foreach ([fn(Mosque $m) => $m->update(['is_active' => false]), fn(Mosque $m) => $m->delete()] as $i => $disable) {
             $staff = $this->staff(['username' => "staff-$i"]);
-            $this->actingAs($staff, 'mosque')->get('/mosque/dashboard')->assertOk();
+            $this->actingAs($staff, 'mosque')->get('/m/dashboard')->assertOk();
 
             $disable($staff->mosque);
             // Request sungguhan memuat ulang akun dari DB; actingAs memakai objek yang sama.
             $staff->unsetRelation('mosque');
 
-            $this->get('/mosque/dashboard')->assertRedirect('/login');
+            $this->get('/m/dashboard')->assertRedirect('/login');
             $this->assertGuest('mosque');
         }
     }

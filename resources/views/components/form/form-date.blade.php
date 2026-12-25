@@ -3,7 +3,7 @@
     Nilai terkirim berformat Y-m-d / Y-m-d H:i / H:i / Y-m; yang tampil mengikuti bahasa aktif.
         <x-form-date name="birth_date" label="Birth Date" maxDate="today" required />
         <x-form-date name="check_in_time" label="Check-in Time" mode="time" />
-        <x-form-date id="filter_date" mode="range" :placeholder="__('app.Date range')" size="sm" bare />
+        <x-form-date id="filter_date" mode="range" placeholder="Rentang tanggal" size="sm" bare />
     mode: date (default) | datetime | time | range | multiple | month
     Isi dari JS: setDateValue('#birth_date', '1990-05-17')
 --}}

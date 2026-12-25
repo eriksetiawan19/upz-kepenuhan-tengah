@@ -3,17 +3,17 @@
         <div class="card-body">
             <div class="mb-4">
                 @can("$permission.create")
-                    <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>{{ __('app.Add Mosque') }}</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Masjid</button>
                 @endcan
-                <a href="{{ route("$routePrefix.map") }}" class="btn btn-light btn-sm"><i class="ph ph-map-trifold"></i>{{ __('app.Mosque Map') }}</a>
-                <button class="btn btn-light btn-sm" id="datatable_columns">{{ __('app.Columns') }}</button>
+                <a href="{{ route("$routePrefix.map") }}" class="btn btn-light btn-sm"><i class="ph ph-map-trifold"></i>Peta Sebaran Masjid</a>
+                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
-                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="{{ __('app.Search here...') }}" />
+                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="Cari di sini..." />
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <x-form-select id="filter_status" :options="ConstantsHelper::statusActiveOptions()" :placeholder="__('app.All statuses')" size="sm" bare />
+                    <x-form-select id="filter_status" :options="ConstantsHelper::STATUS_ACTIVE" placeholder="Semua status" size="sm" bare />
                 </div>
             </div>
         </div>
@@ -21,33 +21,33 @@
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
-                    <th>{{ __('app.Mosque') }}</th>
-                    <th>{{ __('app.Address') }}</th>
+                    <th>Masjid</th>
+                    <th>Alamat</th>
                     <th>RT/RW</th>
-                    <th>{{ __('app.Mosque Chairman') }}</th>
-                    <th>{{ __('app.Phone') }}</th>
-                    <th>{{ __('app.Staff Count') }}</th>
+                    <th>Ketua Takmir</th>
+                    <th>No. HP</th>
+                    <th>Jumlah Petugas</th>
                     <th>Status</th>
-                    <th class="text-end">{{ __('app.Actions') }}</th>
+                    <th class="text-end">Aksi</th>
                 </tr>
             </thead>
         </table>
     </div>
 
-    <x-modal-form modalId="modal_form" formId="form_data" :title="__('app.Mosque')" size="modal-lg">
-        <x-form-input name="name" :label="__('app.Mosque Name')" required />
+    <x-modal-form modalId="modal_form" formId="form_data" title="Masjid" size="modal-lg">
+        <x-form-input name="name" label="Nama Masjid" required />
         <div class="row">
             <div class="col-md-8">
-                <x-form-input name="address" :label="__('app.Address')" />
+                <x-form-input name="address" label="Alamat" />
             </div>
             <div class="col-md-4">
                 <x-form-input name="rt_rw" label="RT/RW" placeholder="001/002" />
             </div>
         </div>
-        <x-form-input name="chairman_name" :label="__('app.Mosque Chairman')" />
-        <x-form-phone name="phone" :label="__('app.Phone')" />
-        <x-form-map :label="__('app.Location on map')" :help="__('app.Optional. Click the map to place the marker, or paste coordinates from Google Maps.')" />
-        <x-form-switch name="is_active" :label="__('app.Active mosque')" :help="__('app.Staff of inactive mosques cannot sign in')" checked />
+        <x-form-input name="chairman_name" label="Ketua Takmir" />
+        <x-form-phone name="phone" label="No. HP" />
+        <x-form-map label="Lokasi di Peta" help="Opsional. Klik peta untuk menaruh penanda, atau tempel koordinat dari Google Maps." />
+        <x-form-switch name="is_active" label="Masjid aktif" help="Petugas dari masjid nonaktif tidak bisa login" checked />
     </x-modal-form>
 
     @include('app.partials.map-assets')
@@ -96,7 +96,7 @@
                     data: 'is_active',
                     searchable: false,
                     render: function(data) {
-                        return data ? generateBadge(__('Active'), 'success', true) : generateBadge(__('Inactive'), 'danger', true);
+                        return data ? generateBadge('Aktif', 'success', true) : generateBadge('Nonaktif', 'danger', true);
                     }
                 }, {
                     data: 'dropdown_item',

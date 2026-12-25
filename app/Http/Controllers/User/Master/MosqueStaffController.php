@@ -17,7 +17,7 @@ class MosqueStaffController extends Controller
     protected $viewFolder = ConstantsHelper::VIEW_USER_FOLDER . 'master.mosque-staff.';
     protected $module = 'master';
     protected $prefix = 'mosque_staff';
-    protected $title = 'app.Mosque Staff';
+    protected $title = 'Petugas Masjid';
 
     public function __construct(private MosqueStaffService $service)
     {
@@ -62,6 +62,6 @@ class MosqueStaffController extends Controller
     {
         $this->service->resetPassword(SecurityHelper::decodeOrFail($id), $request->validated()['password']);
 
-        return ResponseHelper::successResponse('message.password_reset');
+        return ResponseHelper::successResponse('Password berhasil direset');
     }
 }

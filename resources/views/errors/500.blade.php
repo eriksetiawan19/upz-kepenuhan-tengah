@@ -1,7 +1,7 @@
 @include('errors.layout', [
     'code' => 500,
-    'title' => __('app.Something went wrong'),
-    'message' => __('message.error.server'),
+    'title' => 'Terjadi kesalahan',
+    'message' => 'Ada masalah di server. Silakan coba beberapa saat lagi.',
     'icon' => 'ph-duotone ph-warning-octagon',
     'variant' => 'danger',
 ])

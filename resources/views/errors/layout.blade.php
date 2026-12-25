@@ -15,8 +15,8 @@
             <h1 class="h3 mb-2">{{ $title }}</h1>
             <p class="text-muted mb-4">{{ $message }}</p>
             <div class="d-flex justify-content-center gap-2">
-                <a href="javascript:history.back()" class="btn btn-light"><i class="ph ph-arrow-left"></i>{{ __('app.Back') }}</a>
-                <a href="{{ url(request()->is('mosque', 'mosque/*') ? '/mosque' : '/') }}" class="btn btn-primary"><i class="ph ph-house"></i>{{ __('app.Home') }}</a>
+                <a href="javascript:history.back()" class="btn btn-light"><i class="ph ph-arrow-left"></i>Kembali</a>
+                <a href="{{ url(request()->is('m', 'm/*') ? '/m' : '/') }}" class="btn btn-primary"><i class="ph ph-house"></i>Beranda</a>
             </div>
         </div>
     </main>

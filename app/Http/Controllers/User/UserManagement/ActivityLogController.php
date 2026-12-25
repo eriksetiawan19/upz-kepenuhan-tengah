@@ -13,7 +13,7 @@ class ActivityLogController extends Controller
     protected $viewFolder = ConstantsHelper::VIEW_USER_FOLDER . 'user-management.activity-log.';
     protected $module = 'user_management';
     protected $prefix = 'activity_log';
-    protected $title = 'app.Activity Log';
+    protected $title = 'Log Aktivitas';
 
     public function __construct(private ActivityLogService $service)
     {

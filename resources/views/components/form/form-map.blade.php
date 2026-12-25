@@ -1,6 +1,6 @@
 {{--
     Pemilih lokasi di peta (Leaflet): klik peta / geser penanda, atau ketik/tempel koordinat.
-        <x-form-map :label="__('app.Location on map')" />
+        <x-form-map label="Lokasi di Peta" />
         <x-form-map latitude="lat" longitude="lng" :latitudeValue="$row->lat" :longitudeValue="$row->lng" />
     Yang terkirim: dua input (default name "latitude" & "longitude").
     id elemen peta = {id} (default "map"). Isi dari JS: setMapPickerValue('#map', data.latitude, data.longitude)
@@ -29,5 +29,5 @@
             <x-form-input :name="$longitude" label="Longitude" :value="$longitudeValue" inputmode="text" placeholder="100.5814855" autocomplete="off" :required="$required" />
         </div>
     </div>
-    <button type="button" class="btn btn-light btn-sm mb-3" data-app-map-clear><i class="ph ph-map-pin-line"></i>{{ __('app.Clear location') }}</button>
+    <button type="button" class="btn btn-light btn-sm mb-3" data-app-map-clear><i class="ph ph-map-pin-line"></i>Kosongkan lokasi</button>
 </div>

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 /** Satu halaman login untuk pengurus UPZ (guard web) dan petugas masjid (guard mosque). */
 class AuthController extends Controller
 {
-    protected $title = 'app.Sign In';
+    protected $title = 'Masuk';
     protected $prefix = 'login';
 
     public function __construct(private AuthService $service)

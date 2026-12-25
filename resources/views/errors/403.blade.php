@@ -1,7 +1,7 @@
 @include('errors.layout', [
     'code' => 403,
-    'title' => __('app.Access denied'),
-    'message' => $exception->getMessage() ?: __('message.error.forbidden'),
+    'title' => 'Akses ditolak',
+    'message' => $exception->getMessage() ?: 'Anda tidak memiliki akses ke halaman/aksi ini.',
     'icon' => 'ph-duotone ph-lock-key',
     'variant' => 'warning',
 ])

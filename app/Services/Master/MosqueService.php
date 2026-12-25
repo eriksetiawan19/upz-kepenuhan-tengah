@@ -18,11 +18,27 @@ class MosqueService
         return Mosque::findOrFail($id)->only(['name', 'address', 'rt_rw', 'latitude', 'longitude', 'chairman_name', 'phone', 'is_active']);
     }
 
+    /** Data masjid beserta jumlah petugasnya, untuk dashboard petugas masjid. */
+    public function profile(int $id): Mosque
+    {
+        return Mosque::withCount('staff')->findOrFail($id);
+    }
+
+    /** Titik peta satu masjid (format initMosqueMap), null bila lokasinya belum diisi. */
+    public function mapPoint(Mosque $mosque): ?array
+    {
+        if ($mosque->latitude === null || $mosque->longitude === null) {
+            return null;
+        }
+
+        return $mosque->only(['name', 'address', 'rt_rw', 'chairman_name', 'is_active', 'latitude', 'longitude', 'staff_count']);
+    }
+
     /** Masjid yang punya lokasi, untuk peta sebaran. */
     public function mapPoints(): array
     {
         return Mosque::whereNotNull('latitude')->whereNotNull('longitude')->withCount('staff')->orderBy('name')->get()
-            ->map(fn($row) => $row->only(['name', 'address', 'rt_rw', 'chairman_name', 'is_active', 'latitude', 'longitude', 'staff_count']))
+            ->map(fn($row) => $this->mapPoint($row))
             ->all();
     }
 
@@ -59,7 +75,7 @@ class MosqueService
         DB::transaction(function () use ($id) {
             $mosque = Mosque::findOrFail($id);
             if ($mosque->staff()->exists()) {
-                throw new AppException(__('message.mosque.has_staff'), 409);
+                throw new AppException('Masjid masih memiliki petugas, tidak bisa dihapus. Hapus petugasnya dulu atau nonaktifkan masjidnya.', 409);
             }
 
             $mosque->delete();
@@ -88,7 +104,7 @@ class MosqueService
                 $html = '';
                 if ($auth->can('mosque_staff.view')) {
                     $html .= FunctionHelper::renderDropdownMenuItem(
-                        slot: '<i class="ph-duotone ph-identification-badge"></i>' . e(__('app.Mosque Staff')),
+                        slot: '<i class="ph-duotone ph-identification-badge"></i>Petugas Masjid',
                         href: route('master.mosque_staff.index', ['mosque' => SecurityHelper::encode($row->id, false)])
                     );
                 }

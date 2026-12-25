@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Route;
  * Item tanpa izin (`permission`, hanya guard web) atau dengan route yang belum terdaftar disembunyikan,
  * grup/accordion yang kosong ikut disembunyikan.
  * `page` dicocokkan dengan $web['page'] (<body data-app-page>), biasanya = $prefix controller.
- * `heading` & `label` = kunci lang/id/app.php, diterjemahkan saat appMenu() dipanggil.
  */
 class MenuHelper
 {
@@ -29,18 +28,18 @@ class MenuHelper
                 ],
             ],
             [
-                'heading' => 'Master Data',
+                'heading' => 'Data Master',
                 'items' => [
-                    ['page' => 'mosque', 'label' => 'Mosques', 'icon' => 'ph-duotone ph-mosque', 'route' => 'master.mosque.index', 'permission' => 'mosque.view'],
-                    ['page' => 'mosque_staff', 'label' => 'Mosque Staff', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'master.mosque_staff.index', 'permission' => 'mosque_staff.view'],
+                    ['page' => 'mosque', 'label' => 'Masjid', 'icon' => 'ph-duotone ph-mosque', 'route' => 'master.mosque.index', 'permission' => 'mosque.view'],
+                    ['page' => 'mosque_staff', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'master.mosque_staff.index', 'permission' => 'mosque_staff.view'],
                 ],
             ],
             [
-                'heading' => 'User Management',
+                'heading' => 'Pengguna',
                 'items' => [
                     ['page' => 'user', 'label' => 'User', 'icon' => 'ph-duotone ph-users-three', 'route' => 'user_management.user.index', 'permission' => 'user.view'],
-                    ['page' => 'role', 'label' => 'Roles & Permissions', 'icon' => 'ph-duotone ph-shield-check', 'route' => 'user_management.role.index', 'permission' => 'role.view'],
-                    ['page' => 'activity_log', 'label' => 'Activity Log', 'icon' => 'ph-duotone ph-clock-counter-clockwise', 'route' => 'user_management.activity_log.index', 'permission' => 'activity_log.view'],
+                    ['page' => 'role', 'label' => 'Role & Hak Akses', 'icon' => 'ph-duotone ph-shield-check', 'route' => 'user_management.role.index', 'permission' => 'role.view'],
+                    ['page' => 'activity_log', 'label' => 'Log Aktivitas', 'icon' => 'ph-duotone ph-clock-counter-clockwise', 'route' => 'user_management.activity_log.index', 'permission' => 'activity_log.view'],
                 ],
             ],
         ];
@@ -54,7 +53,7 @@ class MenuHelper
                 'heading' => null,
                 'items' => [
                     ['page' => 'mosque_dashboard', 'label' => 'Dashboard', 'icon' => 'ph-duotone ph-squares-four', 'route' => 'mosque.dashboard.index'],
-                    ['page' => 'mosque_profile', 'label' => 'Mosque Profile', 'icon' => 'ph-duotone ph-mosque', 'route' => 'mosque.profile.index'],
+                    ['page' => 'mosque_staff', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'mosque.staff.index'],
                 ],
             ],
         ];
@@ -68,6 +67,7 @@ class MenuHelper
     /** Ikon halaman di luar menu sidebar (page => kelas ikon Phosphor). */
     private const PAGE_ICONS = [
         'profile' => 'ph-duotone ph-user-circle',
+        'mosque_profile' => 'ph-duotone ph-user-circle',
     ];
 
     const DEFAULT_PAGE_ICON = 'ph-duotone ph-squares-four';
@@ -101,7 +101,7 @@ class MenuHelper
                 if (isset($item['children'])) {
                     $children = array_values(array_filter(array_map(fn($child) => self::resolve($child, $user), $item['children'])));
                     if ($children) {
-                        $items[] = ['label' => __('app.' . $item['label']), 'icon' => $item['icon'], 'children' => $children];
+                        $items[] = ['label' => $item['label'], 'icon' => $item['icon'], 'children' => $children];
                     }
                     continue;
                 }
@@ -112,7 +112,7 @@ class MenuHelper
             }
 
             if ($items) {
-                $menu[] = ['heading' => $group['heading'] ? __('app.' . $group['heading']) : null, 'items' => $items];
+                $menu[] = ['heading' => $group['heading'], 'items' => $items];
             }
         }
 
@@ -130,7 +130,7 @@ class MenuHelper
 
         return array_filter([
             'page' => $item['page'],
-            'label' => __('app.' . $item['label']),
+            'label' => $item['label'],
             'icon' => $item['icon'] ?? null,
             'href' => route($item['route'], $item['params'] ?? []),
             'badge' => $item['badge'] ?? null,

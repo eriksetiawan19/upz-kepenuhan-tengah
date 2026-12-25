@@ -3,19 +3,19 @@
         <div class="card-body">
             <div class="mb-4">
                 @can("$permission.create")
-                    <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>{{ __('app.Add Staff') }}</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Petugas</button>
                 @endcan
-                <button class="btn btn-light btn-sm" id="datatable_columns">{{ __('app.Columns') }}</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
-                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="{{ __('app.Search here...') }}" />
+                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="Cari di sini..." />
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <x-form-select2-ajax id="filter_mosque" :url="route('select2.mosque')" :value="$filterMosque" :placeholder="__('app.All mosques')" size="sm" bare />
+                    <x-form-select2-ajax id="filter_mosque" :url="route('select2.mosque')" :value="$filterMosque" placeholder="Semua masjid" size="sm" bare />
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <x-form-select id="filter_status" :options="ConstantsHelper::statusActiveOptions()" :placeholder="__('app.All statuses')" size="sm" bare />
+                    <x-form-select id="filter_status" :options="ConstantsHelper::STATUS_ACTIVE" placeholder="Semua status" size="sm" bare />
                 </div>
             </div>
         </div>
@@ -23,31 +23,31 @@
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
-                    <th>{{ __('app.Mosque Staff') }}</th>
+                    <th>Petugas Masjid</th>
                     <th>Username</th>
-                    <th>{{ __('app.Mosque') }}</th>
-                    <th>{{ __('app.Phone') }}</th>
+                    <th>Masjid</th>
+                    <th>No. HP</th>
                     <th>Status</th>
-                    <th>{{ __('app.Last Login') }}</th>
-                    <th class="text-end">{{ __('app.Actions') }}</th>
+                    <th>Login Terakhir</th>
+                    <th class="text-end">Aksi</th>
                 </tr>
             </thead>
         </table>
     </div>
 
-    <x-modal-form modalId="modal_form" formId="form_data" :title="__('app.Mosque Staff')">
-        <x-form-select2-ajax name="mosque_id" :label="__('app.Mosque')" :url="route('select2.mosque')" required />
-        <x-form-input name="name" :label="__('app.Full Name')" required />
-        <x-form-input name="username" label="Username" :help="__('app.Letters, numbers, dot, - and _')" required />
-        <x-form-phone name="phone" :label="__('app.Phone')" />
-        <x-form-input type="password" name="password" label="Password" :help="__('app.Minimum :count characters', ['count' => ConstantsHelper::PASSWORD_MIN])" autocomplete="new-password" required />
-        <x-form-switch name="is_active" :label="__('app.Active staff')" :help="__('app.Inactive staff cannot sign in')" checked />
+    <x-modal-form modalId="modal_form" formId="form_data" title="Petugas Masjid">
+        <x-form-select2-ajax name="mosque_id" label="Masjid" :url="route('select2.mosque')" required />
+        <x-form-input name="name" label="Nama Lengkap" required />
+        <x-form-input name="username" label="Username" help="Huruf, angka, titik, - dan _" required />
+        <x-form-phone name="phone" label="No. HP" />
+        <x-form-input type="password" name="password" label="Password" :help="'Minimal ' . ConstantsHelper::PASSWORD_MIN . ' karakter'" autocomplete="new-password" required />
+        <x-form-switch name="is_active" label="Petugas aktif" help="Petugas nonaktif tidak bisa login" checked />
     </x-modal-form>
 
-    <x-modal-form modalId="modal_reset" formId="form_reset" :title="__('app.Reset Password')" :submitText="__('app.Reset Password')">
-        <p class="text-muted">{!! __('app.Reset password for :name.', ['name' => '<strong id="reset_staff_name"></strong>']) !!}</p>
-        <x-form-input type="password" name="password" id="reset_password" :label="__('app.New Password')" autocomplete="new-password" required />
-        <x-form-input type="password" name="password_confirmation" id="reset_password_confirmation" :label="__('app.Confirm New Password')" autocomplete="new-password" required />
+    <x-modal-form modalId="modal_reset" formId="form_reset" title="Reset Password" submitText="Reset Password">
+        <p class="text-muted">Reset password untuk <strong id="reset_staff_name"></strong>.</p>
+        <x-form-input type="password" name="password" id="reset_password" label="Password Baru" autocomplete="new-password" required />
+        <x-form-input type="password" name="password_confirmation" id="reset_password_confirmation" label="Konfirmasi Password Baru" autocomplete="new-password" required />
     </x-modal-form>
 
     @push('css_plugin')
@@ -100,8 +100,8 @@
                     name: 'mosque_staff.is_active',
                     searchable: false,
                     render: function(data, type, row) {
-                        if (data && !row.mosque_is_active) return generateBadge(__('Mosque inactive'), 'warning', true);
-                        return data ? generateBadge(__('Active'), 'success', true) : generateBadge(__('Inactive'), 'danger', true);
+                        if (data && !row.mosque_is_active) return generateBadge('Masjid nonaktif', 'warning', true);
+                        return data ? generateBadge('Aktif', 'success', true) : generateBadge('Nonaktif', 'danger', true);
                     }
                 }, {
                     data: 'last_login_at',

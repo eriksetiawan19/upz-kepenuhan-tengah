@@ -8,14 +8,14 @@
         <form class="modal-content" id="{{ $formId }}" novalidate autocomplete="off">
             <div class="modal-header">
                 <h5 class="modal-title" id="{{ $modalId }}_title">{{ $title }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('app.Close') }}"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
                 {{ $slot }}
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('app.Cancel') }}</button>
-                <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i>{{ $submitText ?? __('app.Save') }}</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i>{{ $submitText ?? 'Simpan' }}</button>
             </div>
         </form>
     </div>

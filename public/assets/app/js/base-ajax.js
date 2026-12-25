@@ -5,7 +5,7 @@
  * jangan menulis $.ajax / fetch mentah.
  *
  * DAFTAR ISI
- *  0. Teks        — __(), teks plugin template dari lang/id/js.php
+ *  0. Teks        — teks bawaan plugin template
  *  1. Core        — BlockUI, UnBlockUI, getFormGroupId, serializeFormToNestedObject, appAlert
  *  2. Error       — errorAjaxResponse, removeInvalidClass, formValidation
  *  3. Request     — ajaxRequest, ajaxGetData, ajaxPostData, ajaxDeleteData, ajaxFormSubmit
@@ -18,62 +18,30 @@
 
 /* ==========================================================================
    0. Teks
-   Teks JS diambil dari lang/id/js.php (window.APP_LANG, diisi layouts/partials/app-config).
    ========================================================================== */
-function __(key, replace) {
-  var text = (window.APP_LANG && Object.prototype.hasOwnProperty.call(window.APP_LANG, key)) ? window.APP_LANG[key] : key;
-  $.each(replace || {}, function (name, value) {
-    text = text.split(':' + name).join(value);
-  });
-  return text;
-}
-
-function appLocale() {
-  return (window.APP_CONFIG && window.APP_CONFIG.locale) || 'id';
-}
-
-// Plugin template (app.bundle.js) memasang teks bawaan; timpa dengan teks dari lang/id/js.php agar seragam.
+// Plugin template (app.bundle.js) memasang teks bawaan; ditimpa di sini agar seragam.
 (function ($) {
   if ($.fn.dataTable) {
     $.extend(true, $.fn.dataTable.defaults, {
       language: {
-        emptyTable: '<div class="app-dt-empty"><i class="ph-duotone ph-tray"></i><span>' + __('No data yet') + '</span></div>',
-        zeroRecords: '<div class="app-dt-empty"><i class="ph-duotone ph-magnifying-glass"></i><span>' + __('No matching data') + '</span></div>',
-        info: __('Showing _START_–_END_ of _TOTAL_ entries'),
-        infoEmpty: __('Showing 0 entries'),
-        infoFiltered: __('(filtered from _MAX_)'),
-        lengthMenu: __('Show _MENU_'),
-        loadingRecords: __('Loading...'),
-        processing: '<span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>' + __('Loading data...'),
+        emptyTable: '<div class="app-dt-empty"><i class="ph-duotone ph-tray"></i><span>Belum ada data</span></div>',
+        zeroRecords: '<div class="app-dt-empty"><i class="ph-duotone ph-magnifying-glass"></i><span>Data tidak ditemukan</span></div>',
+        info: 'Menampilkan _START_–_END_ dari _TOTAL_ data',
+        infoEmpty: 'Menampilkan 0 data',
+        infoFiltered: '(disaring dari _MAX_)',
+        lengthMenu: 'Tampilkan _MENU_',
+        loadingRecords: 'Memuat...',
+        processing: '<span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>Memuat data...',
         aria: {
-          sortAscending: __(': sort ascending'),
-          sortDescending: __(': sort descending'),
-          orderable: __('Click to sort'),
-          orderableReverse: __('Click to reverse sort'),
-          orderableRemove: __('Click to remove sort'),
-          paginate: { first: __('First page'), previous: __('Previous'), next: __('Next'), last: __('Last page') }
+          sortAscending: ': urutkan naik',
+          sortDescending: ': urutkan turun',
+          orderable: 'Klik untuk mengurutkan',
+          orderableReverse: 'Klik untuk membalik urutan',
+          orderableRemove: 'Klik untuk menghapus urutan',
+          paginate: { first: 'Halaman pertama', previous: 'Sebelumnya', next: 'Berikutnya', last: 'Halaman terakhir' }
         }
       }
     });
-  }
-
-  if (appLocale() === 'id') return;
-
-  // select2 & flatpickr: template mengunci locale 'id'.
-  if ($.fn.select2) $.fn.select2.defaults.set('language', appLocale());
-  if (window.flatpickr && window.flatpickr.l10ns) window.flatpickr.l10ns.id = window.flatpickr.l10ns.default;
-
-  // Tombol & judul dropdown "Kolom" bawaan AppDataTable.buildColumnToggle.
-  if (window.AppDataTable && AppDataTable.buildColumnToggle) {
-    var buildColumnToggle = AppDataTable.buildColumnToggle;
-    AppDataTable.buildColumnToggle = function (api, tableEl, target) {
-      var result = buildColumnToggle.apply(this, arguments);
-      $('.app-dt-colvis-title').text(__('Show columns'));
-      $('button:has(> .ph-columns)').each(function () {
-        if ($(this).text().trim() === 'Kolom') $(this).html('<i class="ph ph-columns"></i>' + __('Columns'));
-      });
-      return result;
-    };
   }
 })(jQuery);
 
@@ -158,23 +126,23 @@ function errorAjaxResponse(response) {
   var json = response.responseJSON || {};
 
   if (response.status === 401) {
-    appAlert('error', __('Session expired'), json.message || __('Please sign in again.')).then(function () {
+    appAlert('error', 'Sesi berakhir', json.message || 'Silakan login kembali.').then(function () {
       window.location.href = (window.APP_CONFIG && window.APP_CONFIG.loginUrl) || '/login';
     });
   } else if (response.status === 419) {
-    appAlert('error', __('Page expired'), __('Please reload this page.')).then(function () {
+    appAlert('error', 'Halaman kedaluwarsa', 'Silakan muat ulang halaman ini.').then(function () {
       location.reload();
     });
   } else if (response.status === 422 && json.errors) {
     var messages = [];
     $.each(json.errors, function (field, errs) { messages.push(errs.join('<br>')); });
-    appAlert('error', __('Failed'), messages.join('<br>'));
+    appAlert('error', 'Gagal', messages.join('<br>'));
   } else if (response.status >= 400 && json.message) {
-    appAlert('error', __('Failed'), $('<div>').text(json.message).html());
+    appAlert('error', 'Gagal', $('<div>').text(json.message).html());
   } else if (response.status >= 500) {
-    appAlert('error', __('Failed'), __('A server error occurred.'));
+    appAlert('error', 'Gagal', 'Terjadi kesalahan pada server.');
   } else {
-    appAlert('error', __('Failed'), __('Something went wrong, please try again.'));
+    appAlert('error', 'Gagal', 'Ada yang tidak beres, silakan coba lagi.');
   }
 }
 
@@ -260,8 +228,8 @@ function ajaxRequest(opts) {
     onSuccess: null,
     onError: null,
     showSuccessAlert: true,
-    successText: __('Success!'),
-    errorText: __('Failed to process data!'),
+    successText: 'Berhasil!',
+    errorText: 'Gagal memproses data!',
     formSelector: null,
     encodePayload: false,
     blockUI: true,
@@ -302,7 +270,7 @@ function ajaxRequest(opts) {
           if (o.showSuccessAlert) {
             appSwal.fire({
               icon: 'success',
-              title: __('Success'),
+              title: 'Berhasil',
               text: res.message || o.successText,
               timer: 1000,
               timerProgressBar: true
@@ -313,7 +281,7 @@ function ajaxRequest(opts) {
             o.onSuccess(res);
           }
         } else if (o.showErrorAlert) {
-          appAlert('error', __('Failed'), (res && res.message) || o.errorText);
+          appAlert('error', 'Gagal', (res && res.message) || o.errorText);
         }
       },
       error: function (xhr) {
@@ -334,10 +302,10 @@ function ajaxRequest(opts) {
     appSwal.fire({
       icon: 'warning',
       title: o.confirm.title || 'Konfirmasi',
-      text: o.confirm.text || __('Are you sure?'),
+      text: o.confirm.text || 'Apakah anda yakin?',
       showCancelButton: true,
-      confirmButtonText: o.confirm.confirmText || __('Yes, continue'),
-      cancelButtonText: o.confirm.cancelText || __('Cancel'),
+      confirmButtonText: o.confirm.confirmText || 'Ya, lanjutkan',
+      cancelButtonText: o.confirm.cancelText || 'Batal',
       reverseButtons: true,
       customClass: {
         confirmButton: 'btn ' + (o.confirm.danger ? 'btn-danger' : 'btn-primary'),
@@ -364,7 +332,7 @@ function ajaxGetData(opts) {
       if (res && res.status === 'success') {
         if (typeof opts.onSuccess === 'function') opts.onSuccess(res);
       } else {
-        appAlert('error', __('Failed'), (res && res.message) || __('Data not found'));
+        appAlert('error', 'Gagal', (res && res.message) || 'Data tidak ditemukan');
       }
     },
     error: function (xhr) {
@@ -382,9 +350,9 @@ function ajaxDeleteData(opts) {
   return ajaxRequest($.extend({}, opts, {
     method: 'DELETE',
     confirm: {
-      title: __('Delete data?'),
-      text: opts.textConfirm || __('Deleted data cannot be restored.'),
-      confirmText: __('Yes, delete'),
+      title: 'Hapus data?',
+      text: opts.textConfirm || 'Data yang dihapus tidak bisa dikembalikan.',
+      confirmText: 'Ya, hapus',
       danger: true
     }
   }));
@@ -402,7 +370,7 @@ function ajaxFormSubmit(opts) {
     removeInvalidClass(formId);
     ajaxRequest($.extend({
       method: 'POST',
-      confirm: opts.confirmBeforeSubmit ? { text: __('Are you sure you want to process this data?') } : null,
+      confirm: opts.confirmBeforeSubmit ? { text: 'Yakin ingin memproses data ini?' } : null,
       submitButton: $(formId).find('[type="submit"]').first()
     }, rest, {
       data: serializeFormToNestedObject(formId),
@@ -455,7 +423,7 @@ function initSimpleModalCrud(options) {
   var setTitle = function (mode) {
     var $title = $(o.formModal).find('.modal-title');
     var base = $title.data('title') || $title.text();
-    $title.data('title', base).text(__(mode === 'create' ? 'Add :title' : 'Edit :title', { title: base }));
+    $title.data('title', base).text((mode === 'create' ? 'Tambah ' : 'Edit ') + base);
   };
 
   var openCreate = function () {
@@ -637,7 +605,7 @@ function select2AddButton(select, buttonId) {
       $('<div class="app-select2-add">').append(
         $('<button type="button" class="btn btn-sm btn-light-primary w-100">')
           .attr('id', buttonId)
-          .append('<i class="ph ph-plus"></i>', document.createTextNode(__('Add New Data')))
+          .append('<i class="ph ph-plus"></i>', document.createTextNode('Tambah Data Baru'))
       )
     );
   });
@@ -656,13 +624,13 @@ function select2SelectNewOption(select, item) {
   $select.val(values).trigger('change');
 }
 
-/** Durasi menit → "8 j 30 m" / "8h 30m" sesuai bahasa. */
+/** Durasi menit → "8 j 30 m". */
 function formatMinutes(minutes) {
   minutes = parseInt(minutes, 10) || 0;
   var hours = Math.floor(minutes / 60);
   var rest = minutes % 60;
-  if (!hours) return __(':minutes m', { minutes: rest });
-  return rest ? __(':hours h :minutes m', { hours: hours, minutes: rest }) : __(':hours h', { hours: hours });
+  if (!hours) return rest + ' m';
+  return hours + ' j' + (rest ? ' ' + rest + ' m' : '');
 }
 
 /** Isi x-form-date dari JS (format Y-m-d / Y-m-d H:i / H:i; array untuk range). Kosong = hapus. */

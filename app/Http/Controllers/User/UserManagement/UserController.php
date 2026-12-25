@@ -15,7 +15,7 @@ class UserController extends Controller
     protected $viewFolder = ConstantsHelper::VIEW_USER_FOLDER . 'user-management.user.';
     protected $module = 'user_management';
     protected $prefix = 'user';
-    protected $title = 'app.Users';
+    protected $title = 'Data User';
 
     public function __construct(private UserService $service)
     {
@@ -57,6 +57,6 @@ class UserController extends Controller
     {
         $this->service->resetPassword(SecurityHelper::decodeOrFail($id), $request->validated()['password']);
 
-        return ResponseHelper::successResponse('message.password_reset');
+        return ResponseHelper::successResponse('Password berhasil direset');
     }
 }

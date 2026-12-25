@@ -73,7 +73,7 @@ class UserService
 
         return DB::transaction(function () use ($id, $data, $roles) {
             $user = $this->find($id);
-            $this->guardSelf($user, !$data['is_active'], 'message.user.cannot_deactivate_self');
+            $this->guardSelf($user, !$data['is_active'], 'Anda tidak bisa menonaktifkan akun sendiri.');
 
             $old = $user->attributesToArray() + ['roles' => $user->roleNames()];
             $user->update([
@@ -93,7 +93,7 @@ class UserService
     {
         DB::transaction(function () use ($id) {
             $user = $this->find($id);
-            $this->guardSelf($user, true, 'message.user.cannot_delete_self');
+            $this->guardSelf($user, true, 'Anda tidak bisa menghapus akun sendiri.');
 
             $old = $user->attributesToArray() + ['roles' => $user->roleNames()];
             $user->syncRoles([]);
@@ -124,22 +124,22 @@ class UserService
         $ids = collect($encodedIds)->map(fn($id) => SecurityHelper::decode($id))->unique();
         $roles = Role::whereKey($ids->filter()->all())->get();
         if ($ids->contains(null) || $roles->count() !== $ids->count()) {
-            throw new AppException(__('message.role.not_found'), 422);
+            throw new AppException('Role tidak ditemukan.', 422);
         }
 
         $static = $roles->first(fn($role) => in_array($role->name, ConstantsHelper::STATIC_ROLE, true));
         if ($static && !auth()->user()->isRoot()) {
-            throw new AppException(__('message.role.cannot_assign', ['role' => $static->name]), 403);
+            throw new AppException('Anda tidak bisa memberikan role ' . $static->name . '.', 403);
         }
 
         return $roles;
     }
 
-    /** Tolak aksi terhadap akun sendiri; $messageKey = kunci lang/message.php. */
-    private function guardSelf(User $user, bool $condition, string $messageKey): void
+    /** Tolak aksi terhadap akun sendiri. */
+    private function guardSelf(User $user, bool $condition, string $message): void
     {
         if ($condition && $user->is(auth()->user())) {
-            throw new AppException(__($messageKey), 409);
+            throw new AppException($message, 409);
         }
     }
 
@@ -174,7 +174,7 @@ class UserService
                     $html .= FunctionHelper::renderDropdownMenuItem('edit-data');
                 }
                 if ($auth->can('user.reset_password')) {
-                    $html .= FunctionHelper::renderDropdownMenuItem('reset-password', '<i class="ph-duotone ph-lock-key"></i>' . e(__('app.Reset Password')));
+                    $html .= FunctionHelper::renderDropdownMenuItem('reset-password', '<i class="ph-duotone ph-lock-key"></i>Reset Password');
                 }
                 if ($auth->can('user.delete') && $row->id !== $auth->id) {
                     $html .= FunctionHelper::dropdownDivider() . FunctionHelper::renderDropdownMenuItem('delete-data');

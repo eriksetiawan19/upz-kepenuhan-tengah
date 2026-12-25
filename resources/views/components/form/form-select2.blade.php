@@ -27,7 +27,7 @@
 ])
 @php
     $id = $id ?? FunctionHelper::formId($name);
-    $placeholder = $placeholder ?? ($label ? __('app.Select :label', ['label' => $label]) : __('app.Select data'));
+    $placeholder = $placeholder ?? ($label ? 'Pilih ' . $label : 'Pilih data');
 @endphp
 <x-form-group :id="$id" :label="$label" :required="$required" :help="$help" :bare="$bare" :class="$groupClass">
     <select id="{{ $id }}" @if ($name) name="{{ $name }}" @endif @if ($multiple) multiple @endif

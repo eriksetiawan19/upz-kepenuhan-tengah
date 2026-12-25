@@ -25,7 +25,7 @@
 <x-form-group :id="$id" :for="$id . '_number'" :label="$label" :required="$required" :help="$help" :class="$groupClass">
     <div @class(['input-group', 'app-phone', 'input-group-' . $size => $size]) data-target="#{{ $id }}">
         {{-- Teks opsi memuat nama negara agar ikut tercari; yang tampil setelah dipilih cukup bendera + kode (data-short). --}}
-        <select id="{{ $id }}_country" class="form-select app-phone-country" data-default="{{ $defaultDialCode }}" aria-label="{{ __('app.Country Code') }}">
+        <select id="{{ $id }}_country" class="form-select app-phone-country" data-default="{{ $defaultDialCode }}" aria-label="Kode Negara">
             @foreach (FunctionHelper::phoneCountries() as $country)
                 <option value="{{ $country['dial'] }}" data-short="{{ $country['flag'] }} +{{ $country['dial'] }}" @selected($country['dial'] === (string) $defaultDialCode)>{{ $country['flag'] }} {{ $country['name'] }} +{{ $country['dial'] }}</option>
             @endforeach

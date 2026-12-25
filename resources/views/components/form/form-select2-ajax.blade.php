@@ -2,7 +2,7 @@
     Select2 server-side (route di routes/select2.php, response {id terenkripsi, text}).
     Diinisialisasi otomatis oleh base-ajax.js (initSelect2Ajax) memakai select2AjaxInit template.
         <x-form-select2-ajax name="role" label="Role" :url="route('select2.role')" required />
-        <x-form-select2-ajax id="filter_role" :url="route('select2.role')" :placeholder="__('app.All roles')" size="sm" bare />
+        <x-form-select2-ajax id="filter_role" :url="route('select2.role')" placeholder="Semua role" size="sm" bare />
         <x-form-select2-ajax name="supervisor" label="Supervisor" :url="route('select2.user')" :filter="['active' => 1]" />
     value  → id terenkripsi terpilih (array bila multiple), teksnya diambil otomatis dari url.
     filter → parameter tambahan yang ikut dikirim ke url.
@@ -30,7 +30,7 @@
 ])
 @php
     $id = $id ?? FunctionHelper::formId($name);
-    $placeholder = $placeholder ?? ($label ? __('app.Select :label', ['label' => $label]) : __('app.Select data'));
+    $placeholder = $placeholder ?? ($label ? 'Pilih ' . $label : 'Pilih data');
 @endphp
 <x-form-group :id="$id" :label="$label" :required="$required" :help="$help" :bare="$bare" :class="$groupClass">
     <select id="{{ $id }}" @if ($name) name="{{ $name }}" @endif @if ($multiple) multiple @endif

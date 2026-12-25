@@ -1,7 +1,7 @@
 @props(['web' => null])
 @php
     $web = $web ?? (View::shared('web') ?? []);
-    $title = __($web['title'] ?? '');
+    $title = $web['title'] ?? '';
     // Ikon judul: $web['icon'] bila diisi controller, selain itu ikon menu halaman ini.
     $titleIcon = $web['icon'] ?? MenuHelper::pageIcon($web['page'] ?? null);
 @endphp
@@ -30,7 +30,7 @@
         @include('layouts.partials.footer')
     </div>
 
-    <button type="button" class="app-scrolltop" data-app-scrolltop aria-label="{{ __('app.Back to top') }}">
+    <button type="button" class="app-scrolltop" data-app-scrolltop aria-label="Kembali ke atas">
         <i class="ph ph-arrow-up"></i>
     </button>
 

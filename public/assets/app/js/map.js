@@ -94,9 +94,9 @@ function initMosqueMap(selector, points) {
     var $popup = $('<div>').append($('<strong>').text(point.name));
     [
       [point.address, point.rt_rw ? 'RT/RW ' + point.rt_rw : null].filter(Boolean).join(', '),
-      point.chairman_name ? __('Chairman: :name', { name: point.chairman_name }) : '',
-      __(':count staff', { count: point.staff_count }),
-      point.is_active ? '' : __('Mosque inactive')
+      point.chairman_name ? 'Ketua takmir: ' + point.chairman_name : '',
+      point.staff_count + ' petugas',
+      point.is_active ? '' : 'Masjid nonaktif'
     ].filter(Boolean).forEach(function (line) { $popup.append($('<div>').text(line)); });
 
     return L.marker([point.latitude, point.longitude], { title: point.name, alt: point.name, opacity: point.is_active ? 1 : 0.5 })
