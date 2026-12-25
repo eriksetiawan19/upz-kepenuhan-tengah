@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| Status | v0.1 — Fase 1 (Fondasi: RBAC & Login) |
-| Tanggal | 22 Desember 2026 |
+| Status | v0.2 — Fase 1 selesai; Fase 2 berjalan (Masjid & Petugas Masjid selesai, Periode & Jenis penerimaan belum) |
+| Tanggal | 22 Desember 2026 (diperbarui 26 Desember 2026) |
 | Lokasi project | `projects/fl/baznaz` |
 | Repository | `github.com/eriksetiawan19/upz-kepenuhan-tengah` |
 | Template UI | `projects/fl/template` — **Demo 1** (sidebar terang), versi yang sudah diintegrasikan & diperbaiki di `projects/fl/hrm` |
 | Acuan arsitektur | `projects/fl/hrm` (helper, base-ajax, komponen form, RBAC, log aktivitas) |
-| Stack | Laravel 13, PHP 8.5, MariaDB (`fl_upz`), Spatie Permission, Yajra DataTables, tanpa Vite/npm |
+| Stack | Laravel 13, PHP 8.5, MariaDB (`fl_upz`), Spatie Permission, Yajra DataTables, Leaflet 1.9.4 (peta, aset lokal), tanpa Vite/npm |
 | URL lokal | `http://baznaz.test:8085` (vhost `*.test` → `fl/<nama>/public` di container `php85`) |
 
 ---
@@ -24,7 +24,7 @@ Aplikasi ini menjadi tempat **masjid menginput rekap penerimaan zakat** dan **pe
 | `web` | Pengurus UPZ (ketua, sekretaris, bendahara, operator) | **RBAC**: role & permission diatur dari aplikasi |
 | `mosque` | Petugas masjid (satu masjid bisa punya beberapa akun petugas) | Tetap: hanya mengelola rekap milik masjidnya sendiri |
 
-Fase 1 hanya membangun **fondasi**: integrasi template, login kedua guard, RBAC (role, permission, user), log aktivitas, profil, dan dashboard kosong. Modul zakat menyusul di fase berikutnya.
+Fase 1 membangun **fondasi**: integrasi template, login kedua guard, RBAC (role, permission, user), log aktivitas, profil, dan dashboard kosong. Fase 2 dimulai dengan modul Masjid & Petugas Masjid; modul zakat menyusul (bagian 8).
 
 ## 2. Tujuan & Non-Tujuan
 
@@ -56,15 +56,15 @@ Fase 1 hanya membangun **fondasi**: integrasi template, login kedua guard, RBAC 
 | Role awal | Untuk | Hak akses awal |
 |---|---|---|
 | **Root** | Pengembang / super admin | Semua permission, tidak bisa diedit atau dihapus, tidak terlihat oleh non-Root |
-| **Admin UPZ** | Ketua / sekretaris UPZ | Kelola user, role & hak akses, log aktivitas semua user (fase berikutnya: kelola masjid, periode, verifikasi, laporan) |
+| **Admin UPZ** | Ketua / sekretaris UPZ | Kelola masjid & petugasnya, user, role & hak akses, log aktivitas semua user (fase berikutnya: periode, verifikasi, laporan) |
 | **Operator** | Bendahara / petugas input | Dashboard & log aktivitas sendiri (fase berikutnya: input/koreksi rekap, laporan) |
 
 Role dan hak aksesnya bisa diubah dari halaman Role & Hak Akses; role baru bisa dibuat sesuai kebutuhan.
 
 ### 3.2 Guard `mosque` (masjid)
-- Satu masjid bisa punya beberapa petugas; tiap petugas punya akun sendiri, login dengan **username** (unik untuk semua masjid) + password.
+- Satu masjid bisa punya beberapa petugas; tiap petugas punya akun sendiri, login dengan **username** (unik di antara semua petugas dan pengurus) + password.
 - Petugas hanya bisa login bila akunnya aktif **dan** masjidnya aktif.
-- Akun dibuat dan dinonaktifkan oleh pengurus UPZ (modul Masjid, Fase 2). Di Fase 1, akun petugas contoh dibuat lewat seeder.
+- Akun dibuat dan dinonaktifkan oleh pengurus UPZ di halaman Petugas Masjid (5.9). Seeder hanya membuat satu akun contoh.
 - Tidak memakai RBAC: semua petugas punya hak yang sama, dan datanya dibatasi ke masjidnya sendiri.
 
 ## 4. Arsitektur
@@ -73,20 +73,22 @@ Mengikuti `projects/fl/hrm`. Aturan lengkap ada di `CLAUDE.md`. Ringkasnya:
 
 - **Backend:** controller tipis → service (`app/Services/<Modul>`) → response `ResponseHelper` (`{status, message, data}`). Validasi di FormRequest. Perubahan data + `LogHelper` di dalam `DB::transaction()`. ID tidak pernah keluar mentah (`SecurityHelper::encode`).
 - **Frontend:** halaman Blade + helper JS template (`initAjaxDataTable`, `select2AjaxInit`) + `public/assets/app/js/base-ajax.js` (`ajaxFormSubmit`, `initSimpleModalCrud`, dst.). Form wajib memakai komponen `resources/views/components/form`.
-- **Dua guard dalam satu layout:** controller menetapkan `$guard` (`web` default, `mosque` untuk controller masjid). Layout memakai guard itu untuk user yang tampil di header, menu (`MenuHelper::appMenu($guard)`), dan tujuan logout/profil.
+- **Dua guard dalam satu layout:** guard ditentukan dari nama route (`FunctionHelper::guard()`: `mosque.*` → `mosque`, selain itu `web`). Layout memakainya untuk user yang tampil di header, menu (`MenuHelper::appMenu()`), dan tujuan logout/profil. Karena itu modul pengurus yang mengelola masjid bernama `master.mosque.*`.
 
 ### 4.1 Struktur URL
 | Bagian | Guard | Prefix URL | Prefix nama route |
 |---|---|---|---|
 | Login (pengurus & petugas masjid) | tamu | `/login` | `login`, `auth` |
-| Aplikasi pengurus | `web` | `/u/...` | `dashboard.`, `profile.`, `user_management.`, ... |
+| Aplikasi pengurus | `web` | `/u/...` | `dashboard.`, `profile.`, `master.`, `user_management.` |
 | Datatable / select2 | `web` | `/datatable/...`, `/select2/...` | `datatable.`, `select2.` |
 | Aplikasi masjid | `mosque` | `/mosque/...` | `mosque.` |
 
-## 5. Kebutuhan Fungsional — Fase 1
+## 5. Kebutuhan Fungsional — yang sudah dibangun
+
+Bagian 5.1–5.7 = Fase 1, 5.8–5.9 = Fase 2.
 
 ### 5.1 Login (`/login`)
-- Username atau email + password, opsi "Ingat saya".
+- Username atau email (petugas masjid: username saja) + password, opsi "Ingat saya".
 - 5 kali gagal berturut-turut → terkunci 60 detik (per username + IP); sisa percobaan ditampilkan saat tinggal ≤ 2.
 - User nonaktif tidak bisa login; user yang dinonaktifkan saat sedang login otomatis dikeluarkan pada request berikutnya.
 - Waktu & IP login terakhir disimpan, login/logout dicatat di log aktivitas.
@@ -105,19 +107,32 @@ Mengikuti `projects/fl/hrm`. Aturan lengkap ada di `CLAUDE.md`. Ringkasnya:
 
 ### 5.4 User (`/u/user`)
 - Daftar user dengan filter role & status, cari, atur kolom.
-- Tambah/edit user: nama, username, email (opsional), password (saat tambah), role (bisa lebih dari satu), status aktif.
+- Tambah/edit user: nama, username (unik di antara pengurus & petugas masjid), email (opsional), password (saat tambah), role (bisa lebih dari satu), status aktif.
 - Reset password, hapus (soft delete). User tidak bisa menghapus/menonaktifkan dirinya sendiri; non-Root tidak bisa melihat/mengubah user Root.
 
 ### 5.5 Log Aktivitas (`/u/activity-log`)
-- Daftar log: waktu, pelaku (user atau masjid), aksi, keterangan, perangkat/browser/IP; detail perubahan (lama → baru).
-- `activity_log.view` hanya log milik sendiri; `activity_log.view_all` semua user dan masjid.
+- Daftar log: waktu, pelaku (pengurus, atau petugas beserta nama masjidnya), aksi, keterangan, perangkat/browser/IP; detail perubahan (lama → baru).
+- `activity_log.view` hanya log milik sendiri; `activity_log.view_all` semua user dan petugas masjid.
 
 ### 5.6 Profil
-- Pengurus (`/u/profile`): ubah nama, username, email, ganti password.
+- Pengurus (`/u/profile`): ubah nama & email, ganti password (username hanya diubah administrator).
 - Masjid (`/mosque/profile`): lihat data petugas & masjid, ganti password sendiri (data masjid & petugas diubah oleh UPZ).
 
 ### 5.7 Dashboard
 - Pengurus (`/u/dashboard`) dan masjid (`/mosque/dashboard`): kartu sambutan. Isi statistik menyusul di Fase 4.
+
+### 5.8 Masjid (`/u/mosque`)
+- Daftar masjid dengan filter status, cari, atur kolom, dan jumlah petugas; aksi "Petugas Masjid" membuka daftar petugas masjid itu.
+- Tambah/edit: nama (unik di antara masjid yang belum dihapus), alamat, RT/RW, ketua takmir, no. HP, lokasi di peta, status aktif.
+- Lokasi opsional: klik peta / geser penanda, atau tempel koordinat dari Google Maps. Latitude & longitude harus terisi keduanya atau kosong keduanya.
+- Masjid dinonaktifkan → semua petugasnya tidak bisa login dan dikeluarkan pada request berikutnya.
+- Hapus (soft delete) ditolak selama masjid masih punya petugas.
+- Peta Sebaran Masjid (`/u/mosque/map`, izin `mosque.view`): penanda semua masjid yang punya lokasi, masjid nonaktif lebih pudar; klik penanda untuk alamat, ketua takmir, dan jumlah petugas.
+
+### 5.9 Petugas Masjid (`/u/mosque-staff`)
+- Daftar petugas dengan filter masjid & status, cari, atur kolom; petugas aktif dari masjid nonaktif diberi tanda "Masjid nonaktif".
+- Tambah/edit: masjid, nama, username (unik di antara pengurus & petugas), no. HP, password (saat tambah), status aktif. Petugas bisa dipindah ke masjid lain.
+- Reset password, hapus (soft delete).
 
 ## 6. Permission (guard `web`)
 
@@ -133,14 +148,14 @@ Didaftarkan di `PermissionGroupSeeder::groups()`, otomatis tersinkron ke Root.
 
 Rencana fase berikutnya: `period.*`, `zakat_type.*`, `recap.view|edit|verify`, `report.view|export`.
 
-## 7. Data — Fase 1
+## 7. Data
 
 | Tabel | Isi |
 |---|---|
 | `users` | Pengurus UPZ: name, username (unik), email (opsional, unik), password, is_active, last_login_at/ip, soft delete |
 | `roles`, `permissions`, `model_has_*`, `role_has_permissions` | Spatie Permission (guard `web`); `permissions` ditambah `group_name`, `group_order`, `order`, `description` |
 | `mosques` | Data masjid: name, address, rt_rw, latitude & longitude (opsional), chairman_name (ketua/takmir), phone, is_active, soft delete |
-| `mosque_staff` | Akun petugas masjid: mosque_id, name, username (unik), password, phone, is_active, last_login_at/ip, remember_token, soft delete |
+| `mosque_staff` | Akun petugas masjid: mosque_id, name, username (unik, juga terhadap `users`), password, phone, is_active, last_login_at/ip, remember_token, soft delete |
 | `activity_logs` | user_id **atau** mosque_staff_id + mosque_id, action, description, data (JSON), platform/device/browser/ip |
 
 ## 8. Rencana Modul Zakat (Fase 2–4)
@@ -148,8 +163,8 @@ Rencana fase berikutnya: `period.*`, `zakat_type.*`, `recap.view|edit|verify`, `
 Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 
 ### 8.1 Master (Fase 2)
-- **Masjid** (`/u/mosque`, `mosque.*`) — selesai: CRUD data masjid, aktif/nonaktif, lokasi di peta (opsional). Peta sebaran di `/u/mosque/map` (Leaflet + OpenStreetMap). Masjid yang masih punya petugas tidak bisa dihapus.
-- **Petugas Masjid** (`/u/mosque-staff`, `mosque_staff.*`) — selesai: CRUD akun petugas, aktif/nonaktif, reset password, filter per masjid.
+- **Masjid** (`mosque.*`) — selesai, lihat 5.8.
+- **Petugas Masjid** (`mosque_staff.*`) — selesai, lihat 5.9.
 - **Periode** (`period.*`): mis. "Ramadan 1448 H / 2027". Tanggal buka–tutup input, status (draf/dibuka/ditutup). Hanya satu periode dibuka pada satu waktu.
 - **Jenis penerimaan** (`zakat_type.*`): Zakat Fitrah (beras), Zakat Fitrah (uang), Zakat Mal, Infak/Sedekah, Fidyah (beras/uang). Satuan: Rp, kg, atau liter.
 - **Nilai zakat fitrah per jiwa** per periode (mis. 2,5 kg beras atau Rp sesuai SK BAZNAS Kabupaten), sebagai acuan dan untuk cek kewajaran.
@@ -168,18 +183,19 @@ Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 - **Bahasa:** UI hanya Bahasa Indonesia. Teks tetap lewat kunci terjemahan (`lang/id/*.php`) agar konsisten dengan pola hrm.
 - **Responsif:** nyaman dipakai dari HP (pengurus masjid umumnya input lewat HP).
 - **Keamanan:** password di-hash, ID terenkripsi di URL/payload, CSRF, lockout login, halaman tidak disimpan di cache browser setelah logout.
+- **Koneksi:** gambar peta diambil dari server OpenStreetMap (butuh internet, untuk pemakaian ringan); bagian lain aplikasi tidak bergantung padanya.
 - **Akuntabilitas:** semua perubahan data tercatat di log aktivitas.
 - **Angka:** uang tanpa desimal (format Rp 1.500.000), beras dengan dua desimal (kg).
 
 ## 10. Kriteria Penerimaan Fase 1
-- [ ] `php artisan migrate --seed` membuat role Root/Admin UPZ/Operator, user `root`, dan satu masjid contoh beserta akun petugasnya.
-- [ ] Root bisa login di `/login`, membuka User, Role & Hak Akses, Log Aktivitas.
-- [ ] Akun masjid bisa login di `/login` dan melihat dashboard & profil masjid; tidak bisa membuka `/u/...`.
-- [ ] User pengurus tidak bisa membuka `/mosque/...` tanpa login masjid.
-- [ ] Menu sidebar pengurus hanya menampilkan halaman yang diizinkan permission-nya.
-- [ ] Lockout setelah 5 kali gagal, untuk kedua jenis akun.
-- [ ] Login/logout kedua guard tercatat di log aktivitas.
-- [ ] `php artisan test` hijau.
+- [x] `php artisan migrate --seed` membuat role Root/Admin UPZ/Operator, user `root`, dan satu masjid contoh beserta akun petugasnya.
+- [x] Root bisa login di `/login`, membuka User, Role & Hak Akses, Log Aktivitas.
+- [x] Akun petugas masjid bisa login di `/login` dan melihat dashboard & profil masjid; tidak bisa membuka `/u/...`.
+- [x] User pengurus tidak bisa membuka `/mosque/...` tanpa login sebagai petugas masjid.
+- [x] Menu sidebar pengurus hanya menampilkan halaman yang diizinkan permission-nya.
+- [x] Lockout setelah 5 kali gagal, untuk kedua jenis akun.
+- [x] Login/logout kedua guard tercatat di log aktivitas.
+- [x] `php artisan test` hijau.
 
 ## 11. Keputusan Terbuka
 1. **Rincian jenis penerimaan:** apakah daftar di 8.1 sudah sesuai format laporan BAZNAS Kabupaten Rokan Hulu? Apakah zakat fitrah beras dicatat dalam kg atau liter?
@@ -202,4 +218,4 @@ Akun awal (ganti password setelah login pertama):
 | Halaman | Username | Password |
 |---|---|---|
 | `/login` | `root` | `password` (atau nilai `ROOT_PASSWORD` di `.env`) |
-| `/login` (petugas masjid) | `masjid-contoh` | `password` |
+| `/login` (petugas masjid) | `masjid-contoh` | `password` (atau nilai `MOSQUE_SAMPLE_PASSWORD` di `.env`) |

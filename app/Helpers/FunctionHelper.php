@@ -22,7 +22,7 @@ class FunctionHelper
     }
 
     /**
-     * Guard request ini: route `mosque.*` (area masjid, termasuk login masjid) → mosque, selain itu web.
+     * Guard request ini: route `mosque.*` (area masjid) → mosque, selain itu web.
      * Dipakai layout (user di header, menu, logout) dan LogHelper (pelaku log).
      */
     public static function guard(): string
