@@ -42,6 +42,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Petugas masjid: login di /mosque/login, area /mosque/* (tanpa RBAC).
+        'mosque' => [
+            'driver' => 'session',
+            'provider' => 'mosque_staff',
+        ],
     ],
 
     /*
@@ -67,10 +73,10 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        'mosque_staff' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\MosqueStaff::class,
+        ],
     ],
 
     /*

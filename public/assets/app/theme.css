@@ -1,0 +1,14 @@
+/**
+ * Warna brand — UPZ Kepenuhan Tengah (hijau zakat).
+ * Cukup ubah dua nilai ini; semua turunan (hover, soft, dark mode) dihitung otomatis.
+ *
+ * Contoh preset:
+ *   Hijau  #0F9D58 / 15, 157, 88
+ *   Biru   #1B84FF / 27, 132, 255
+ *   Teal   #0E9F9A / 14, 159, 154
+ */
+:root,
+[data-bs-theme] {
+  --bs-primary: #0F9D58;
+  --bs-primary-rgb: 15, 157, 88;
+}
