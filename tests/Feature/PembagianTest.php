@@ -223,7 +223,7 @@ class PembagianTest extends TestCase
         $this->periode->asnaf()->where('name', 'Amil')->update(['persen_mal' => 12.5]);
         $this->asAdmin()->post('/u/periode', [
             'tahun_hijriah' => 1550, 'tanggal_buka' => '2030-01-01', 'tanggal_tutup' => '2030-01-31', 'takaran_beras' => '2.5',
-            'harga_fitrah_beras' => '33000', 'harga_padi' => '10000', 'ketentuan' => [['name' => 'A', 'harga_per_kg' => '18000']],
+            'harga_padi' => '10000', 'ketentuan' => [['name' => 'A', 'harga_per_kg' => '18000']],
         ])->assertOk();
         $baru = Periode::where('tahun_hijriah', 1550)->firstOrFail();
         $this->assertSame([15.0, 49.0, 12.5, 8.0], $baru->asnaf->pluck('persen_mal')->all());

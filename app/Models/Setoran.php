@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Hanya jumlah jiwa/orang/gantang/nominal yang disimpan; nilai rupiah dihitung dari harga di periodenya.
  * `status`, `tahap`, dan data verifikasi hanya diubah lewat SetoranService.
  */
-#[Fillable(['tanggal', 'beras_lk', 'beras_pr', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal', 'catatan'])]
+#[Fillable(['tanggal', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal', 'catatan'])]
 class Setoran extends Model
 {
     /** @use HasFactory<SetoranFactory> */
@@ -45,8 +45,6 @@ class Setoran extends Model
         return [
             'tahap' => 'integer',
             'tanggal' => 'date:Y-m-d',
-            'beras_lk' => 'integer',
-            'beras_pr' => 'integer',
             'padi_orang' => 'integer',
             'padi_gantang' => 'float',
             'mal_orang' => 'integer',
@@ -72,7 +70,7 @@ class Setoran extends Model
         return $this->belongsTo(User::class, 'diverifikasi_oleh')->withTrashed();
     }
 
-    /** Zakat fitrah berupa uang, satu baris per ketentuan. */
+    /** Zakat fitrah (uang & beras), satu baris per ketentuan. */
     public function fitrah(): HasMany
     {
         return $this->hasMany(SetoranFitrah::class)->orderBy('ketentuan_zakat_id');
@@ -81,17 +79,18 @@ class Setoran extends Model
     /** Jumlah jiwa zakat fitrah (uang + beras). */
     public function totalJiwa(): int
     {
-        return $this->fitrah->sum(fn($baris) => $baris->jiwa()) + $this->beras_lk + $this->beras_pr;
+        return $this->fitrah->sum(fn($baris) => $baris->jiwaUang() + $baris->jiwaBeras());
     }
 
     public function nilaiFitrahUang(): int
     {
-        return $this->fitrah->sum(fn($baris) => $baris->jiwa() * $this->periode->pricePerPerson($baris->ketentuan));
+        return $this->fitrah->sum(fn($baris) => $baris->jiwaUang() * $this->periode->pricePerPerson($baris->ketentuan));
     }
 
+    /** Beras dinilai dengan harga per jiwa ketentuannya, sama seperti yang dibayar uang. */
     public function nilaiFitrahBeras(): int
     {
-        return ($this->beras_lk + $this->beras_pr) * $this->periode->harga_fitrah_beras;
+        return $this->fitrah->sum(fn($baris) => $baris->jiwaBeras() * $this->periode->pricePerPerson($baris->ketentuan));
     }
 
     /** Gantang dihitung per 0,01 agar pembulatan tidak meleset karena float. */
@@ -121,7 +120,7 @@ class Setoran extends Model
     /** Perkiraan berat beras (kg) dari takaran per jiwa, bukan hasil timbangan. */
     public function beratBeras(): float
     {
-        return round(($this->beras_lk + $this->beras_pr) * $this->periode->takaran_beras, 2);
+        return round($this->fitrah->sum(fn($baris) => $baris->jiwaBeras()) * $this->periode->takaran_beras, 2);
     }
 
     /** Total nilai setoran (rupiah), termasuk beras & padi yang dinilai dengan uang. */

@@ -17,7 +17,6 @@ class PeriodeFactory extends Factory
             'tanggal_buka' => today()->addDays(30),
             'tanggal_tutup' => today()->addDays(60),
             'takaran_beras' => 2.5,
-            'harga_fitrah_beras' => 33000,
             'harga_padi' => 10000,
         ];
     }

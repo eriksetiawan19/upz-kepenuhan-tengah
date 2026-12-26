@@ -5,9 +5,12 @@
     // Judul kelompok => [baris [penerimaan, jumlah, nilai], subtotal]
     $kelompok = [
         'Zakat Fitrah' => [
-            $setoran->fitrah
-                ->map(fn($row) => ["Uang – {$row->ketentuan->name}", "{$row->jiwa_lk} LK + {$row->jiwa_pr} PR = {$row->jiwa()} jiwa", $row->jiwa() * $periode->pricePerPerson($row->ketentuan)])
-                ->push(['Beras', "{$setoran->beras_lk} LK + {$setoran->beras_pr} PR = " . ($setoran->beras_lk + $setoran->beras_pr) . ' jiwa (± ' . FunctionHelper::numberFormatter($setoran->beratBeras()) . ' kg)', $setoran->nilaiFitrahBeras()]),
+            $setoran->fitrah->flatMap(
+                fn($row) => [
+                    ["{$row->ketentuan->name} – uang", "{$row->jiwa_lk} LK + {$row->jiwa_pr} PR = {$row->jiwaUang()} jiwa", $row->jiwaUang() * $periode->pricePerPerson($row->ketentuan)],
+                    ["{$row->ketentuan->name} – beras", "{$row->beras_lk} LK + {$row->beras_pr} PR = {$row->jiwaBeras()} jiwa (± " . FunctionHelper::numberFormatter($row->jiwaBeras() * $periode->takaran_beras) . ' kg)', $row->jiwaBeras() * $periode->pricePerPerson($row->ketentuan)],
+                ],
+            ),
             $setoran->nilaiFitrah(),
         ],
         'Zakat Mal' => [

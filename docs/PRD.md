@@ -144,7 +144,7 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 ### 5.11 Periode Zakat Fitrah (`/u/periode`)
 - Menu **Penerimaan Zakat** → Periode.
 - Satu periode = satu Ramadan, dibuat pengurus UPZ setahun sekali. Masjid tidak menginput periode.
-- Isi: tahun Hijriah (dipilih; satu tahun hanya satu periode, unik di antara periode yang belum dihapus), tanggal buka & tutup input, takaran beras per jiwa (kg, default 2,5), nilai fitrah beras per jiwa (Rp), dan harga padi per gantang (Rp).
+- Isi: tahun Hijriah (dipilih; satu tahun hanya satu periode, unik di antara periode yang belum dihapus), tanggal buka & tutup input, takaran beras per jiwa (kg, default 2,5), dan harga padi per gantang (Rp).
 - Ketentuan zakat: daftar di dalam periode (minimal satu), masing-masing nama (tidak boleh sama dalam satu periode), keterangan (opsional), dan harga beras per kg (Rp). Harga per jiwa tidak diinput: harga per kg × takaran beras per jiwa, dibulatkan ke rupiah.
 - Nama periode tidak diinput, dibentuk dari tahun Hijriah: "Ramadan 1448 H / 2027".
 - Form tambah terisi otomatis dari periode terakhir: tahun +1 serta salinan harga dan ketentuan zakatnya (periode lama tidak ikut berubah). Tanggal diisi manual.
@@ -155,7 +155,7 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 ### 5.12 Setoran Zakat (`/m/setoran`, `/u/setoran`)
 - Tambah dan edit memakai halaman sendiri (`/create`, `/{id}/edit`), bukan modal.
 - Satu masjid boleh beberapa kali setor dalam satu periode. Nomor tahap otomatis per masjid per periode. Isinya **penerimaan baru saja**, bukan kumulatif.
-- Isi: tanggal setor (sejak periode dibuka s.d. hari ini), **Zakat Fitrah** (uang per ketentuan dan beras; jiwa LK & PR), **Zakat Mal** (padi: orang & gantang; tijarah, perhiasan, ternak, dll.: orang & nominal), catatan. Subtotal fitrah dan mal selalu ditampilkan terpisah. Minimal satu terisi.
+- Isi: tanggal setor (sejak periode dibuka s.d. hari ini), **Zakat Fitrah** (jiwa LK & PR per ketentuan, dipisah yang dibayar uang dan beras; keduanya dinilai dengan harga ketentuan itu), **Zakat Mal** (padi: orang & gantang; tijarah, perhiasan, ternak, dll.: orang & nominal), catatan. Subtotal fitrah dan mal selalu ditampilkan terpisah. Minimal satu terisi.
 - Nilai rupiah tidak disimpan, dihitung dari harga periodenya. Total nilai dirinci menjadi uang tunai (fitrah uang + zakat mal), beras (perkiraan kg = jiwa × takaran), dan padi (gantang), karena beras & padi diserahkan sebagai barang.
 - Alur status: **Draf** → **Diajukan** → **Diverifikasi**, atau **Dikembalikan** dengan catatan → diperbaiki dan diajukan ulang.
 - Petugas masjid mengisi, mengedit, mengajukan, dan menghapus setoran masjidnya sendiri selama berstatus draf/dikembalikan.
@@ -197,10 +197,10 @@ Rencana fase berikutnya: `laporan.view|export`.
 | `roles`, `permissions`, `model_has_*`, `role_has_permissions` | Spatie Permission (guard `web`); `permissions` ditambah `group_name`, `group_order`, `order`, `description` |
 | `masjid` | Data masjid: name, alamat, rt_rw, latitude & longitude (opsional), ketua_takmir (ketua/takmir), phone, is_active, soft delete |
 | `petugas_masjid` | Akun petugas masjid: masjid_id, name, username (unik, juga terhadap `users`), password, phone, is_active, last_login_at/ip, remember_token, soft delete |
-| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), harga_fitrah_beras, harga_padi (Rp, 0 = belum diisi), pembagian_ditetapkan_at, soft delete; status dihitung dari tanggal |
+| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), harga_padi (Rp, 0 = belum diisi), pembagian_ditetapkan_at, soft delete; status dihitung dari tanggal |
 | `ketentuan_zakat` | Ketentuan zakat per periode: periode_id, name, description (opsional), harga_per_kg (Rp; harga per jiwa dihitung, tidak disimpan) |
-| `setoran` | Setoran masjid: periode_id, masjid_id, tahap, tanggal, beras_lk/pr, padi_orang/gantang, mal_orang/nominal, catatan, status (`draft`/`submitted`/`verified`/`returned`), catatan_verifikasi, diajukan_at, diverifikasi_at/oleh, soft delete |
-| `setoran_fitrah` | Jiwa fitrah uang per ketentuan: setoran_id, ketentuan_zakat_id, jiwa_lk, jiwa_pr |
+| `setoran` | Setoran masjid: periode_id, masjid_id, tahap, tanggal, padi_orang/gantang, mal_orang/nominal, catatan, status (`draft`/`submitted`/`verified`/`returned`), catatan_verifikasi, diajukan_at, diverifikasi_at/oleh, soft delete |
+| `setoran_fitrah` | Jiwa fitrah per ketentuan: setoran_id, ketentuan_zakat_id, jiwa_lk/pr (dibayar uang), beras_lk/pr (dibayar beras) |
 | `asnaf` | Asnaf per periode: periode_id, name, persen_fitrah, persen_mal, persen_voucher |
 | `mustahik` | Jumlah penerima: asnaf_id, masjid_id, jumlah |
 | `log_aktivitas` | user_id **atau** petugas_masjid_id + masjid_id, action, description, data (JSON), platform/device/browser/ip |

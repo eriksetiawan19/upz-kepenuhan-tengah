@@ -20,7 +20,6 @@ class PeriodeTest extends TestCase
         'tanggal_buka' => '2027-02-08',
         'tanggal_tutup' => '2027-03-12',
         'takaran_beras' => '2.5',
-        'harga_fitrah_beras' => '33000',
         'harga_padi' => '10000',
         'ketentuan' => [
             ['name' => 'Beras premium', 'description' => 'Harga pasar', 'harga_per_kg' => '20000'],

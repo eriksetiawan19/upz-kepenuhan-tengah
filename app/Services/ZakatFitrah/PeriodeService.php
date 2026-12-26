@@ -29,7 +29,7 @@ class PeriodeService
             'tanggal_buka' => $periode->tanggal_buka->format('Y-m-d'),
             'tanggal_tutup' => $periode->tanggal_tutup->format('Y-m-d'),
             'ketentuan' => $periode->ketentuan->map(fn($ketentuan) => ['id' => SecurityHelper::encode($ketentuan->id)] + $this->ketentuanData($ketentuan))->all(),
-        ] + $periode->only(['tahun_hijriah', 'takaran_beras', 'harga_fitrah_beras', 'harga_padi']);
+        ] + $periode->only(['tahun_hijriah', 'takaran_beras', 'harga_padi']);
     }
 
     /** Isian awal form tambah: tahun +1 dan salinan harga & ketentuan zakat dari periode terakhir. */
@@ -40,7 +40,6 @@ class PeriodeService
         return [
             'tahun_hijriah' => $last ? $last->tahun_hijriah + 1 : Periode::currentHijriYear(),
             'takaran_beras' => self::DEFAULT_RICE_PER_PERSON,
-            'harga_fitrah_beras' => $last?->harga_fitrah_beras ?: null,
             'harga_padi' => $last?->harga_padi ?: null,
             // Tanpa id: disimpan sebagai ketentuan baru, periode lama tidak berubah.
             'ketentuan' => $last ? $last->ketentuan->map(fn($ketentuan) => $this->ketentuanData($ketentuan))->all() : [],
@@ -136,7 +135,6 @@ class PeriodeService
 
         // Harga yang semula kosong (0) boleh diisi: belum ada setoran yang memakainya.
         $berubah = $periode->isDirty('takaran_beras')
-            || ($periode->isDirty('harga_fitrah_beras') && $periode->getOriginal('harga_fitrah_beras'))
             || ($periode->isDirty('harga_padi') && $periode->getOriginal('harga_padi'))
             || $lama->contains(fn($ketentuan) => $isian->has($ketentuan->id) && (int) $isian[$ketentuan->id]['harga_per_kg'] !== $ketentuan->harga_per_kg);
         if ($berubah && $periode->setoran()->where('status', Setoran::STATUS_VERIFIED)->exists()) {
@@ -165,7 +163,7 @@ class PeriodeService
     public function datatable(Request $request)
     {
         $query = Periode::query()
-            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_fitrah_beras', 'harga_padi')
+            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_padi')
             ->with('ketentuan');
 
         if (empty($request->input('order'))) {
@@ -224,7 +222,6 @@ class PeriodeService
             . '<div class="ketentuan-list-price"><div class="fw-semibold">' . FunctionHelper::moneyFormatter($periode->pricePerPerson($ketentuan)) . '/jiwa</div>'
             . '<div class="text-muted small">' . FunctionHelper::moneyFormatter($ketentuan->harga_per_kg) . '/kg</div></div>'
             . '</div>')->join('')
-            . $this->hargaItem('Fitrah beras', $periode->harga_fitrah_beras, 'jiwa')
             . $this->hargaItem('Padi', $periode->harga_padi, 'gantang') . '</div></details>';
     }
 

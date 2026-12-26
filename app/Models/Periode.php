@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Periode zakat fitrah (satu Ramadan). `status` tidak disimpan: dihitung dari tanggal hari ini. */
-#[Fillable(['tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_fitrah_beras', 'harga_padi'])]
+#[Fillable(['tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_padi'])]
 class Periode extends Model
 {
     /** @use HasFactory<PeriodeFactory> */
@@ -40,7 +40,6 @@ class Periode extends Model
             'tanggal_buka' => 'date:Y-m-d',
             'tanggal_tutup' => 'date:Y-m-d',
             'takaran_beras' => 'float',
-            'harga_fitrah_beras' => 'integer',
             'harga_padi' => 'integer',
             'pembagian_ditetapkan_at' => 'datetime',
         ];

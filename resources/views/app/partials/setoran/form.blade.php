@@ -5,31 +5,13 @@
 --}}
 @php
     $jiwa = $setoran?->fitrah->keyBy('ketentuan_zakat_id');
-    $fitrah = $periode->ketentuan
-        ->values()
-        ->map(
-            fn($ketentuan, $i) => [
-                'label' => $ketentuan->name,
-                'help' => $ketentuan->description,
-                'harga' => $periode->pricePerPerson($ketentuan),
-                'lk' => "fitrah[$i][jiwa_lk]",
-                'pr' => "fitrah[$i][jiwa_pr]",
-                'ketentuan' => SecurityHelper::encode($ketentuan->id, false),
-                'index' => $i,
-                'jiwa_lk' => $jiwa?->get($ketentuan->id)?->jiwa_lk,
-                'jiwa_pr' => $jiwa?->get($ketentuan->id)?->jiwa_pr,
-            ],
-        )
-        ->push([
-            'label' => 'Fitrah Beras',
-            'help' => 'Dibayar dengan beras, ' . FunctionHelper::numberFormatter($periode->takaran_beras) . ' kg/jiwa',
-            'harga' => $periode->harga_fitrah_beras,
-            'lk' => 'beras_lk',
-            'pr' => 'beras_pr',
-            'ketentuan' => null,
-            'jiwa_lk' => $setoran?->beras_lk,
-            'jiwa_pr' => $setoran?->beras_pr,
-        ]);
+    // Isian per ketentuan: kolom => [label, kelas untuk hitungan].
+    $kolomJiwa = [
+        'jiwa_lk' => ['Uang · LK', 'setoran-uang'],
+        'jiwa_pr' => ['Uang · PR', 'setoran-uang'],
+        'beras_lk' => ['Beras · LK', 'setoran-beras'],
+        'beras_pr' => ['Beras · PR', 'setoran-beras'],
+    ];
 @endphp
 <x-app-layout :web="$web">
     <x-slot:actions>
@@ -71,34 +53,29 @@
                 <div class="card mb-3">
                     <div class="card-body">
                         <h2 class="h5 mb-1">A. Zakat Fitrah</h2>
-                        <p class="text-muted small mb-3">Dihitung per jiwa, dibayar dengan uang atau beras.</p>
+                        <p class="text-muted small mb-3">Isi jumlah jiwa menurut tipe beras dan cara bayarnya. Yang dibayar beras dihitung {{ FunctionHelper::numberFormatter($periode->takaran_beras) }} kg/jiwa dan dinilai sesuai harga tipenya.</p>
                         <div>
-                            @foreach ($fitrah as $baris)
+                            @foreach ($periode->ketentuan->values() as $i => $ketentuan)
                                 {{-- .ketentuan-row: kotak bertumpuk di HP, seperti tabel di layar lebar (app.css) --}}
-                                <div class="ketentuan-row" data-harga="{{ $baris['harga'] }}">
-                                    @if ($baris['ketentuan'])
-                                        <input type="hidden" name="fitrah[{{ $baris['index'] }}][ketentuan_id]" value="{{ $baris['ketentuan'] }}" data-ketentuan="{{ $baris['index'] }}">
-                                    @endif
+                                <div class="ketentuan-row" data-harga="{{ $periode->pricePerPerson($ketentuan) }}">
+                                    <input type="hidden" name="fitrah[{{ $i }}][ketentuan_id]" value="{{ SecurityHelper::encode($ketentuan->id, false) }}">
                                     <div class="row gx-3">
-                                        <div class="col-12 col-lg-4 mb-3">
+                                        <div class="col-12 col-lg-3 mb-3">
                                             <div class="form-label">Tipe</div>
-                                            <div class="fw-semibold">{{ $baris['label'] }} <span class="text-muted fw-normal">· {{ FunctionHelper::moneyFormatter($baris['harga']) }}/jiwa</span></div>
-                                            @if ($baris['help'])
-                                                <div class="text-muted small">{{ $baris['help'] }}</div>
+                                            <div><span class="fw-semibold">{{ $ketentuan->name }}</span> <span class="text-muted text-nowrap">· {{ FunctionHelper::moneyFormatter($periode->pricePerPerson($ketentuan)) }}/jiwa</span></div>
+                                            @if ($ketentuan->description)
+                                                <div class="text-muted small">{{ $ketentuan->description }}</div>
                                             @endif
                                         </div>
-                                        <div class="col-6 col-lg-3">
-                                            <x-form-input-number :name="$baris['lk']" :value="$baris['jiwa_lk'] ?: null" label="Laki-laki" append="jiwa" placeholder="0" class="setoran-jiwa" />
-                                        </div>
-                                        <div class="col-6 col-lg-3">
-                                            <x-form-input-number :name="$baris['pr']" :value="$baris['jiwa_pr'] ?: null" label="Perempuan" append="jiwa" placeholder="0" class="setoran-jiwa" />
-                                        </div>
+                                        @foreach ($kolomJiwa as $kolom => [$label, $kelas])
+                                            <div class="col-6 col-lg">
+                                                <x-form-input-number name="fitrah[{{ $i }}][{{ $kolom }}]" :value="$jiwa?->get($ketentuan->id)?->$kolom ?: null" :label="$label" placeholder="0" :class="$kelas" />
+                                            </div>
+                                        @endforeach
                                         <div class="col-12 col-lg-2 mb-3 text-lg-end">
                                             <div class="form-label">Jumlah</div>
-                                            <div class="fw-semibold setoran-subtotal">Rp 0</div>
-                                            @if (!$baris['ketentuan'])
-                                                <div class="text-muted small" id="setoran_berat_beras">0 kg</div>
-                                            @endif
+                                            <div class="fw-semibold text-nowrap setoran-subtotal">Rp 0</div>
+                                            <div class="text-muted small setoran-berat"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -191,30 +168,41 @@
                 return 'Rp ' + nilai.toLocaleString('id-ID');
             }
 
+            function setoranDesimal(nilai) {
+                return nilai.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+            }
+
+            // Jumlah isian dari beberapa input tampilan x-form-input-number.
+            function setoranJumlah($input) {
+                return $input.get().reduce(function(jumlah, el) {
+                    return jumlah + setoranAngka($(el).data('target'));
+                }, 0);
+            }
+
             // Mis. "72,5 kg (senilai Rp 957.000)".
             function setoranBarang(jumlah, satuan, nilai) {
-                return jumlah ? jumlah.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ' + satuan + ' (senilai ' + setoranRupiah(nilai) + ')' : '-';
+                return jumlah ? setoranDesimal(jumlah) + ' ' + satuan + ' (senilai ' + setoranRupiah(nilai) + ')' : '-';
             }
 
             // Hanya tampilan, rumusnya sama dengan model Setoran (uangTunai, beratBeras, total).
             function updateSetoranTotal() {
                 var jiwa = 0;
                 var total = 0;
+                var jiwaBeras = 0;
+                var nilaiBeras = 0;
                 $('#form_data .ketentuan-row').each(function() {
-                    var jumlah = 0;
-                    $(this).find('.setoran-jiwa').each(function() {
-                        jumlah += setoranAngka($(this).data('target'));
-                    });
-                    var subtotal = jumlah * $(this).data('harga');
-                    $(this).find('.setoran-subtotal').text(setoranRupiah(subtotal));
-                    jiwa += jumlah;
-                    total += subtotal;
+                    var harga = $(this).data('harga');
+                    var uang = setoranJumlah($(this).find('.setoran-uang'));
+                    var beras = setoranJumlah($(this).find('.setoran-beras'));
+                    $(this).find('.setoran-subtotal').text(setoranRupiah((uang + beras) * harga));
+                    $(this).find('.setoran-berat').text(beras ? 'Beras ' + setoranDesimal(beras * setoranTakaranBeras) + ' kg' : '');
+                    jiwa += uang + beras;
+                    total += (uang + beras) * harga;
+                    jiwaBeras += beras;
+                    nilaiBeras += beras * harga;
                 });
                 var gantang = setoranAngka('padi_gantang');
                 var nilaiPadi = Math.round(Math.round(gantang * 100) * setoranHargaPadi / 100);
-                var jiwaBeras = setoranAngka('beras_lk') + setoranAngka('beras_pr');
-                $('#setoran_berat_beras').text((jiwaBeras * setoranTakaranBeras).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' kg');
-                var nilaiBeras = jiwaBeras * {{ $periode->harga_fitrah_beras }};
                 var nilaiMal = nilaiPadi + setoranAngka('mal_nominal');
                 $('#setoran_rincian_fitrah').text(jiwa.toLocaleString('id-ID') + ' jiwa · ' + setoranRupiah(total));
                 $('#setoran_rincian_mal').text(setoranRupiah(nilaiMal));

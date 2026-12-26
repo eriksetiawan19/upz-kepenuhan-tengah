@@ -8,6 +8,7 @@ use App\Models\Masjid;
 use App\Models\Periode;
 use App\Services\ZakatFitrah\SetoranService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -31,8 +32,8 @@ class SetoranRequest extends FormRequest
             'fitrah.*.ketentuan_id' => ['required', 'distinct', Rule::in($this->periode->ketentuan()->pluck('id'))],
             'fitrah.*.jiwa_lk' => self::JUMLAH,
             'fitrah.*.jiwa_pr' => self::JUMLAH,
-            'beras_lk' => self::JUMLAH,
-            'beras_pr' => self::JUMLAH,
+            'fitrah.*.beras_lk' => self::JUMLAH,
+            'fitrah.*.beras_pr' => self::JUMLAH,
             'padi_orang' => self::JUMLAH,
             'padi_gantang' => 'nullable|numeric|between:0,1000000',
             'mal_orang' => self::JUMLAH,
@@ -62,16 +63,12 @@ class SetoranRequest extends FormRequest
                 }
             }
 
-            $beras = $isi('beras_lk') || $isi('beras_pr');
-            if ($beras && !$this->periode->harga_fitrah_beras) {
-                $validator->errors()->add($isi('beras_lk') ? 'beras_lk' : 'beras_pr', 'Nilai fitrah beras periode ini belum diisi pengurus UPZ.');
-            }
             if ($isi('padi_gantang') && !$this->periode->harga_padi) {
                 $validator->errors()->add('padi_gantang', 'Harga padi periode ini belum diisi pengurus UPZ.');
             }
 
-            $fitrah = collect($this->input('fitrah'))->sum(fn($baris) => (int) ($baris['jiwa_lk'] ?? 0) + (int) ($baris['jiwa_pr'] ?? 0));
-            if (!$fitrah && !$beras && !$isi('padi_orang') && !$isi('padi_gantang') && !$isi('mal_orang') && !$isi('mal_nominal')) {
+            $fitrah = collect($this->input('fitrah'))->sum(fn($baris) => array_sum(Arr::only($baris, ['jiwa_lk', 'jiwa_pr', 'beras_lk', 'beras_pr'])));
+            if (!$fitrah && !$isi('padi_orang') && !$isi('padi_gantang') && !$isi('mal_orang') && !$isi('mal_nominal')) {
                 $validator->errors()->add('isian', 'Isi minimal satu penerimaan zakat.');
             }
         }];

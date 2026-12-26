@@ -31,19 +31,17 @@ class SetoranTest extends TestCase
         $this->admin = $this->makeUser('Admin UPZ');
     }
 
-    /** Isian contoh: total Rp 3.621.000 + 66.000 + 25.000 + 1.000.000. */
-    private function data(array $changes = []): array
+    /** Isian contoh: total Rp 3.645.000 + 90.000 (beras tipe A) + 25.000 + 1.000.000. */
+    private function data(array $changes = [], string $berasLk = '2'): array
     {
         [$a, $b] = $this->periode->ketentuan()->get()->map(fn($row) => SecurityHelper::encode($row->id, false))->all();
 
         return $changes + [
             'tanggal' => '2027-03-01',
             'fitrah' => [
-                ['ketentuan_id' => $a, 'jiwa_lk' => '14', 'jiwa_pr' => '25'],
+                ['ketentuan_id' => $a, 'jiwa_lk' => '14', 'jiwa_pr' => '25', 'beras_lk' => $berasLk, 'beras_pr' => ''],
                 ['ketentuan_id' => $b, 'jiwa_lk' => '45', 'jiwa_pr' => ''],
             ],
-            'beras_lk' => '2',
-            'beras_pr' => '',
             'padi_orang' => '1',
             'padi_gantang' => '2.5',
             'mal_orang' => '3',
@@ -51,7 +49,7 @@ class SetoranTest extends TestCase
         ];
     }
 
-    private const TOTAL = 39 * 45000 + 45 * 42000 + 2 * 33000 + 25000 + 1000000;
+    private const TOTAL = 39 * 45000 + 45 * 42000 + 2 * 45000 + 25000 + 1000000;
 
     private function url(string $area, Setoran $setoran, string $action = ''): string
     {
@@ -87,7 +85,7 @@ class SetoranTest extends TestCase
         $this->assertSame(self::TOTAL, $setoran->total());
         $this->assertSame(39 * 45000 + 45 * 42000 + 1000000, $setoran->uangTunai());
         $this->assertSame(5.0, $setoran->beratBeras());
-        $this->assertSame(39 * 45000 + 45 * 42000 + 2 * 33000, $setoran->nilaiFitrah());
+        $this->assertSame(39 * 45000 + 45 * 42000 + 2 * 45000, $setoran->nilaiFitrah());
         $this->assertSame(1025000, $setoran->nilaiMal());
         $this->assertDatabaseHas('log_aktivitas', ['action' => 'INSERT', 'petugas_masjid_id' => $this->petugas->id]);
 
@@ -105,18 +103,18 @@ class SetoranTest extends TestCase
 
         $post(['tanggal' => '2027-03-02'])->assertJsonValidationErrors(['tanggal' => 'tidak boleh melewati hari ini']);
         $post(['tanggal' => '2027-01-01'])->assertJsonValidationErrors(['tanggal' => 'sebelum periode dibuka']);
-        $post(['beras_lk' => '-1'])->assertJsonValidationErrors('beras_lk');
+        $this->asPetugas()->post('/m/setoran', $this->data([], '-1'))->assertStatus(422)->assertJsonValidationErrors('fitrah.0.beras_lk');
         $post(['padi_orang' => ''])->assertJsonValidationErrors('padi_orang');
         $post(['mal_nominal' => '0'])->assertJsonValidationErrors('mal_nominal');
-        $post(array_fill_keys(['fitrah', 'beras_lk', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal'], null))
+        $post(array_fill_keys(['fitrah', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal'], null))
             ->assertJsonValidationErrors(['isian' => 'minimal satu']);
 
         $foreign = Periode::factory()->create()->ketentuan()->create(['name' => 'X', 'harga_per_kg' => 1]);
         $post(['fitrah' => [['ketentuan_id' => SecurityHelper::encode($foreign->id), 'jiwa_lk' => '1']]])
             ->assertJsonValidationErrors('fitrah.0.ketentuan_id');
 
-        $this->periode->update(['harga_fitrah_beras' => 0, 'harga_padi' => 0]);
-        $post([])->assertJsonValidationErrors(['beras_lk', 'padi_gantang']);
+        $this->periode->update(['harga_padi' => 0]);
+        $post([])->assertJsonValidationErrors('padi_gantang');
         $this->assertSame(0, Setoran::count());
     }
 
@@ -156,7 +154,7 @@ class SetoranTest extends TestCase
         $this->asPetugas()->get($this->url('m', $setoran, '/detail'))->assertOk()->assertSee('Jumlah jiwa kurang')->assertSee('Uang tunai yang diserahkan');
 
         $this->asPetugas()->get($this->url('m', $setoran, '/edit'))->assertOk()->assertSee('Jumlah jiwa kurang')->assertDontSee('name="masjid_id"', false);
-        $this->asPetugas()->put($this->url('m', $setoran), $this->data(['beras_lk' => '3']))->assertOk();
+        $this->asPetugas()->put($this->url('m', $setoran), $this->data([], '3'))->assertOk();
         $this->assertSame(Setoran::STATUS_RETURNED, $setoran->fresh()->status);
         $this->asPetugas()->put($this->url('m', $setoran, '/submit'))->assertOk();
         $this->asAdmin()->put($this->url('u', $setoran, '/verify'))->assertOk();
@@ -164,7 +162,7 @@ class SetoranTest extends TestCase
         $setoran->refresh();
         $this->assertSame(Setoran::STATUS_VERIFIED, $setoran->status);
         $this->assertSame($this->admin->id, $setoran->diverifikasi_oleh);
-        $this->assertSame(self::TOTAL + 33000, $setoran->total());
+        $this->assertSame(self::TOTAL + 45000, $setoran->total());
 
         // Terverifikasi = terkunci, kecuali dikembalikan lagi.
         $this->asAdmin()->put($this->url('u', $setoran), $this->data())->assertStatus(409);
@@ -198,7 +196,7 @@ class SetoranTest extends TestCase
             ->assertSee($this->petugas->masjid->name)->assertDontSee('name="masjid_id"', false)->getContent();
         $this->assertMatchesRegularExpression('/name="fitrah\[0\]\[jiwa_pr\]"\s+value="25"/', $html);
         $this->assertMatchesRegularExpression('/name="padi_gantang"\s+value="2.5"/', $html);
-        $this->asAdmin()->put($this->url('u', $setoran), $this->data(['fitrah' => []]))->assertOk();
+        $this->asAdmin()->put($this->url('u', $setoran), $this->data(['fitrah' => [['jiwa_lk' => '', 'jiwa_pr' => ''] + $this->data()['fitrah'][0]]]))->assertOk();
         $this->assertSame(2, $setoran->fresh()->totalJiwa());
         $this->asAdmin()->delete($this->url('u', $setoran))->assertOk();
         $this->assertSoftDeleted($setoran);
@@ -219,12 +217,12 @@ class SetoranTest extends TestCase
     public function test_datatable_and_summary(): void
     {
         $this->setoran(Setoran::STATUS_VERIFIED);
-        $this->setoran(Setoran::STATUS_SUBMITTED, ['tahap' => 2, 'beras_lk' => 4]);
+        $this->setoran(Setoran::STATUS_SUBMITTED, ['tahap' => 2])->fitrah()->create(['ketentuan_zakat_id' => $this->periode->ketentuan()->first()->id, 'beras_lk' => 4]);
         $this->setoran(Setoran::STATUS_SUBMITTED, ['masjid_id' => Masjid::factory()->create(['name' => 'Masjid Lain'])->id]);
         $payload = fn(array $params = []) => $this->dPayload($params + ['draw' => 1, 'start' => 0, 'length' => 1]);
 
         $json = $this->asPetugas()->post('/m/setoran/datatable', $payload())->assertOk()->json();
-        $this->assertSame(['setoran' => '1 dari 2 setoran', 'fitrah' => 'Rp 132.000', 'jiwa' => '4 jiwa', 'mal' => 'Rp 2.000.000', 'orang' => '2 orang', 'total' => 'Rp 2.132.000', 'uang_tunai' => 'Rp 2.000.000', 'beras' => '10 kg', 'padi' => '0 gantang', 'terverifikasi' => 'Rp 1.000.000'], $json['ringkasan']);
+        $this->assertSame(['setoran' => '1 dari 2 setoran', 'fitrah' => 'Rp 180.000', 'jiwa' => '4 jiwa', 'mal' => 'Rp 2.000.000', 'orang' => '2 orang', 'total' => 'Rp 2.180.000', 'uang_tunai' => 'Rp 2.000.000', 'beras' => '10 kg', 'padi' => '0 gantang', 'terverifikasi' => 'Rp 1.000.000'], $json['ringkasan']);
         $this->assertCount(1, $json['data']);
         $this->assertNotEmpty($json['data'][0]['DT_RowAttr']['data-id']);
         $this->assertArrayNotHasKey('masjid_id', $json['data'][0]);
@@ -248,7 +246,7 @@ class SetoranTest extends TestCase
             'tahun_hijriah' => $this->periode->tahun_hijriah,
             'tanggal_buka' => $this->periode->tanggal_buka->format('Y-m-d'),
             'tanggal_tutup' => $this->periode->tanggal_tutup->format('Y-m-d'),
-            'takaran_beras' => '2.5', 'harga_fitrah_beras' => '33000', 'harga_padi' => '10000',
+            'takaran_beras' => '2.5', 'harga_padi' => '10000',
             'ketentuan' => $this->periode->ketentuan()->get()->take($semua ? 2 : 1)->values()
                 ->map(fn($row, $i) => ['id' => SecurityHelper::encode($row->id), 'name' => $row->name, 'harga_per_kg' => $i ? $row->harga_per_kg : $harga])->all(),
         ];

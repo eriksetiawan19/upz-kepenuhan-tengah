@@ -190,7 +190,7 @@ class SetoranService
     /** Isian yang dikosongkan disimpan sebagai 0. */
     private function attributes(array $data): array
     {
-        $jumlah = ['beras_lk', 'beras_pr', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal'];
+        $jumlah = ['padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal'];
 
         return Arr::only($data, ['tanggal']) + ['catatan' => $data['catatan'] ?? null]
             + array_map(fn($value) => $value ?? 0, array_replace(array_fill_keys($jumlah, 0), Arr::only($data, $jumlah)));
@@ -201,10 +201,12 @@ class SetoranService
     {
         $setoran->fitrah()->delete();
         foreach ($daftar as $baris) {
-            $lk = (int) ($baris['jiwa_lk'] ?? 0);
-            $pr = (int) ($baris['jiwa_pr'] ?? 0);
-            if ($lk + $pr > 0) {
-                $setoran->fitrah()->create(['ketentuan_zakat_id' => $baris['ketentuan_id'], 'jiwa_lk' => $lk, 'jiwa_pr' => $pr]);
+            $jiwa = [];
+            foreach (['jiwa_lk', 'jiwa_pr', 'beras_lk', 'beras_pr'] as $kolom) {
+                $jiwa[$kolom] = (int) ($baris[$kolom] ?? 0);
+            }
+            if (array_sum($jiwa) > 0) {
+                $setoran->fitrah()->create(['ketentuan_zakat_id' => $baris['ketentuan_id']] + $jiwa);
             }
         }
     }
@@ -218,7 +220,7 @@ class SetoranService
     private function logData(Setoran $setoran): array
     {
         return $setoran->attributesToArray() + ['fitrah' => $setoran->fitrah()->with('ketentuan')->get()
-            ->map(fn($baris) => ['name' => $baris->ketentuan->name] + $baris->only(['jiwa_lk', 'jiwa_pr']))->all()];
+            ->map(fn($baris) => ['name' => $baris->ketentuan->name] + $baris->only(['jiwa_lk', 'jiwa_pr', 'beras_lk', 'beras_pr']))->all()];
     }
 
     /** Datatable untuk pengurus. */
