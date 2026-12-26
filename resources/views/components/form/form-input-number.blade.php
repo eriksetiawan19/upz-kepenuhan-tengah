@@ -24,7 +24,7 @@
     $id = $id ?? FunctionHelper::formId($name);
     $displayId = $id . '_display';
     $decimals = (int) $decimals;
-    $display = is_numeric($value) ? number_format((float) $value, $decimals, ',', '.') : null;
+    $display = is_numeric($value) ? FunctionHelper::numberFormatter($value, $decimals) : null;
     $inputGroup = $prepend || $append;
 @endphp
 <x-form-group :id="$id" :for="$displayId" :label="$label" :required="$required" :help="$help" :bare="$bare" :class="$groupClass">

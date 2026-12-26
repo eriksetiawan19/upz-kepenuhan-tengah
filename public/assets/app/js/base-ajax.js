@@ -45,6 +45,12 @@
   }
 })(jQuery);
 
+// Input angka berdesimal: template selalu menampilkan semua desimal ("30,00"); buang nol di belakang koma ("30", "2,5").
+// Handler ini terpasang setelah milik template, jadi berjalan sesudahnya. Nilai yang terkirim (hidden) tidak berubah.
+$(document).on('change', '[data-input-numeric]', function () {
+  if (this.value.indexOf(',') !== -1) this.value = this.value.replace(/,?0+$/, '');
+});
+
 /* ==========================================================================
    1. Core
    ========================================================================== */

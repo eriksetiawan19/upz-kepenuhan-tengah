@@ -22,7 +22,7 @@
         )
         ->push([
             'label' => 'Fitrah Beras',
-            'help' => 'Dibayar dengan beras',
+            'help' => 'Dibayar dengan beras, ' . FunctionHelper::numberFormatter($periode->takaran_beras) . ' kg/jiwa',
             'harga' => $periode->harga_fitrah_beras,
             'lk' => 'beras_lk',
             'pr' => 'beras_pr',
@@ -96,6 +96,9 @@
                                         <div class="col-12 col-lg-2 mb-3 text-lg-end">
                                             <div class="form-label">Jumlah</div>
                                             <div class="fw-semibold setoran-subtotal">Rp 0</div>
+                                            @if (!$baris['ketentuan'])
+                                                <div class="text-muted small" id="setoran_berat_beras">0 kg</div>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -210,6 +213,7 @@
                 var gantang = setoranAngka('padi_gantang');
                 var nilaiPadi = Math.round(Math.round(gantang * 100) * setoranHargaPadi / 100);
                 var jiwaBeras = setoranAngka('beras_lk') + setoranAngka('beras_pr');
+                $('#setoran_berat_beras').text((jiwaBeras * setoranTakaranBeras).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' kg');
                 var nilaiBeras = jiwaBeras * {{ $periode->harga_fitrah_beras }};
                 var nilaiMal = nilaiPadi + setoranAngka('mal_nominal');
                 $('#setoran_rincian_fitrah').text(jiwa.toLocaleString('id-ID') + ' jiwa · ' + setoranRupiah(total));
