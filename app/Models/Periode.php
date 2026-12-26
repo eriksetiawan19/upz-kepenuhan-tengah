@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Periode zakat fitrah (satu Ramadan). `status` tidak disimpan: dihitung dari tanggal hari ini. */
-#[Fillable(['tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras'])]
+#[Fillable(['tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_fitrah_beras', 'harga_padi'])]
 class Periode extends Model
 {
     /** @use HasFactory<PeriodeFactory> */
@@ -39,6 +39,8 @@ class Periode extends Model
             'tanggal_buka' => 'date:Y-m-d',
             'tanggal_tutup' => 'date:Y-m-d',
             'takaran_beras' => 'float',
+            'harga_fitrah_beras' => 'integer',
+            'harga_padi' => 'integer',
         ];
     }
 
@@ -46,6 +48,11 @@ class Periode extends Model
     public function ketentuan(): HasMany
     {
         return $this->hasMany(KetentuanZakat::class)->orderBy('id');
+    }
+
+    public function setoran(): HasMany
+    {
+        return $this->hasMany(Setoran::class);
     }
 
     /** Harga per jiwa (rupiah bulat) = harga per kg x takaran beras. Takaran dihitung per 0,01 kg agar pembulatan tidak meleset karena float. */

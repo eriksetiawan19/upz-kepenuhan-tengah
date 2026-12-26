@@ -43,6 +43,12 @@
                         <x-form-input-number name="takaran_beras" label="Takaran Beras per Jiwa" :decimals="2" append="kg" required />
                     </div>
                     <div class="col-md-6 col-xl-12">
+                        <x-form-input-number name="harga_fitrah_beras" label="Nilai Fitrah Beras per Jiwa" prepend="Rp" help="Nilai rupiah untuk zakat fitrah yang dibayar dengan beras." required />
+                    </div>
+                    <div class="col-md-6 col-xl-12">
+                        <x-form-input-number name="harga_padi" label="Harga Padi per Gantang" prepend="Rp" required />
+                    </div>
+                    <div class="col-md-6 col-xl-12">
                         <x-form-date name="tanggal_buka" label="Tanggal Buka Input" required />
                     </div>
                     <div class="col-md-6 col-xl-12">
@@ -155,6 +161,8 @@
             function fillPeriodeForm(data) {
                 $('#tahun_hijriah').val(data.tahun_hijriah).trigger('change');
                 setInputNumeric('takaran_beras_display', data.takaran_beras);
+                setInputNumeric('harga_fitrah_beras_display', data.harga_fitrah_beras || '');
+                setInputNumeric('harga_padi_display', data.harga_padi || '');
                 fillKetentuanRows(data.ketentuan);
             }
 

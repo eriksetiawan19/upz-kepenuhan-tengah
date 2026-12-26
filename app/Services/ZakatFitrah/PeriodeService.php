@@ -8,6 +8,8 @@ use App\Helpers\LogHelper;
 use App\Helpers\SecurityHelper;
 use App\Models\Periode;
 use App\Models\KetentuanZakat;
+use App\Models\Setoran;
+use App\Models\SetoranFitrah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -26,10 +28,10 @@ class PeriodeService
             'tanggal_buka' => $periode->tanggal_buka->format('Y-m-d'),
             'tanggal_tutup' => $periode->tanggal_tutup->format('Y-m-d'),
             'ketentuan' => $periode->ketentuan->map(fn($ketentuan) => ['id' => SecurityHelper::encode($ketentuan->id)] + $this->ketentuanData($ketentuan))->all(),
-        ] + $periode->only(['tahun_hijriah', 'takaran_beras']);
+        ] + $periode->only(['tahun_hijriah', 'takaran_beras', 'harga_fitrah_beras', 'harga_padi']);
     }
 
-    /** Isian awal form tambah: tahun +1 dan salinan ketentuan zakat dari periode terakhir. */
+    /** Isian awal form tambah: tahun +1 dan salinan harga & ketentuan zakat dari periode terakhir. */
     public function defaults(): array
     {
         $last = Periode::orderByDesc('tahun_hijriah')->first();
@@ -37,6 +39,8 @@ class PeriodeService
         return [
             'tahun_hijriah' => $last ? $last->tahun_hijriah + 1 : Periode::currentHijriYear(),
             'takaran_beras' => self::DEFAULT_RICE_PER_PERSON,
+            'harga_fitrah_beras' => $last?->harga_fitrah_beras ?: null,
+            'harga_padi' => $last?->harga_padi ?: null,
             // Tanpa id: disimpan sebagai ketentuan baru, periode lama tidak berubah.
             'ketentuan' => $last ? $last->ketentuan->map(fn($ketentuan) => $this->ketentuanData($ketentuan))->all() : [],
         ];
@@ -102,12 +106,37 @@ class PeriodeService
                 throw new AppException('Periode sudah ditutup. Perpanjang tanggal tutup input untuk membukanya kembali.', 409);
             }
 
+            $this->guardHarga($periode, $data['ketentuan']);
             $periode->save();
             $this->syncKetentuan($periode, $data['ketentuan']);
             LogHelper::update('Updated period ' . $periode->name, $old, $this->logData($periode), $periode->id);
 
             return $periode;
         });
+    }
+
+    /**
+     * Nilai setoran dihitung dari harga periode, jadi harga tidak boleh berubah setelah ada setoran yang diverifikasi.
+     * Ketentuan yang sudah dipakai setoran (status apa pun) tidak boleh dihapus.
+     */
+    private function guardHarga(Periode $periode, array $daftarKetentuan): void
+    {
+        $isian = collect($daftarKetentuan)->filter(fn($data) => !empty($data['id']))->keyBy('id');
+        $lama = $periode->ketentuan()->get();
+
+        $dihapus = $lama->whereNotIn('id', $isian->keys())->pluck('id');
+        if (SetoranFitrah::whereIn('ketentuan_zakat_id', $dihapus)->exists()) {
+            throw new AppException('Ketentuan zakat yang sudah dipakai di setoran tidak bisa dihapus.', 409);
+        }
+
+        // Harga yang semula kosong (0) boleh diisi: belum ada setoran yang memakainya.
+        $berubah = $periode->isDirty('takaran_beras')
+            || ($periode->isDirty('harga_fitrah_beras') && $periode->getOriginal('harga_fitrah_beras'))
+            || ($periode->isDirty('harga_padi') && $periode->getOriginal('harga_padi'))
+            || $lama->contains(fn($ketentuan) => $isian->has($ketentuan->id) && (int) $isian[$ketentuan->id]['harga_per_kg'] !== $ketentuan->harga_per_kg);
+        if ($berubah && $periode->setoran()->where('status', Setoran::STATUS_VERIFIED)->exists()) {
+            throw new AppException('Harga dan takaran tidak bisa diubah karena sudah ada setoran yang diverifikasi.', 409);
+        }
     }
 
     /** Periode yang pernah dibuka bisa sudah dipakai masjid, jadi hanya yang belum dibuka yang boleh dihapus. */
@@ -117,6 +146,9 @@ class PeriodeService
             $periode = Periode::lockForUpdate()->findOrFail($id);
             if ($periode->status !== Periode::STATUS_UPCOMING) {
                 throw new AppException('Hanya periode yang belum dibuka yang bisa dihapus.', 409);
+            }
+            if ($periode->setoran()->exists()) {
+                throw new AppException('Periode sudah memiliki setoran, tidak bisa dihapus.', 409);
             }
 
             $old = $this->logData($periode);
@@ -128,7 +160,7 @@ class PeriodeService
     public function datatable(Request $request)
     {
         $query = Periode::query()
-            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras')
+            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_fitrah_beras', 'harga_padi')
             ->with('ketentuan');
 
         if (empty($request->input('order'))) {
@@ -186,6 +218,14 @@ class PeriodeService
             . '</div>'
             . '<div class="ketentuan-list-price"><div class="fw-semibold">' . FunctionHelper::moneyFormatter($periode->pricePerPerson($ketentuan)) . '/jiwa</div>'
             . '<div class="text-muted small">' . FunctionHelper::moneyFormatter($ketentuan->harga_per_kg) . '/kg</div></div>'
-            . '</div>')->join('') . '</div></details>';
+            . '</div>')->join('')
+            . $this->hargaItem('Fitrah beras', $periode->harga_fitrah_beras, 'jiwa')
+            . $this->hargaItem('Padi', $periode->harga_padi, 'gantang') . '</div></details>';
+    }
+
+    private function hargaItem(string $label, int $harga, string $satuan): string
+    {
+        return '<div class="ketentuan-list-item"><div class="ketentuan-list-info fw-semibold">' . $label . '</div>'
+            . '<div class="ketentuan-list-price fw-semibold">' . ($harga ? FunctionHelper::moneyFormatter($harga) . "/$satuan" : 'Belum diisi') . '</div></div>';
     }
 }

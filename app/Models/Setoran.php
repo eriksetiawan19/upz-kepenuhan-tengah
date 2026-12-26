@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\SetoranFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * Satu kali setoran (tahap) zakat dari masjid ke UPZ, berisi penerimaan baru sejak setoran sebelumnya (bukan kumulatif).
+ * Hanya jumlah jiwa/orang/gantang/nominal yang disimpan; nilai rupiah dihitung dari harga di periodenya.
+ * `status`, `tahap`, dan data verifikasi hanya diubah lewat SetoranService.
+ */
+#[Fillable(['tanggal', 'beras_lk', 'beras_pr', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal', 'catatan'])]
+class Setoran extends Model
+{
+    /** @use HasFactory<SetoranFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'setoran';
+
+    const STATUS_DRAFT = 'draft';
+    const STATUS_SUBMITTED = 'submitted';
+    const STATUS_VERIFIED = 'verified';
+    const STATUS_RETURNED = 'returned';
+
+    /** Status [nilai => label], untuk opsi select/filter. */
+    const STATUSES = [
+        self::STATUS_DRAFT => 'Draf',
+        self::STATUS_SUBMITTED => 'Diajukan',
+        self::STATUS_VERIFIED => 'Diverifikasi',
+        self::STATUS_RETURNED => 'Dikembalikan',
+    ];
+
+    /** Status yang boleh diedit/dihapus, per pihak. Setoran terverifikasi terkunci untuk keduanya. */
+    const EDITABLE_MASJID = [self::STATUS_DRAFT, self::STATUS_RETURNED];
+    const EDITABLE_PENGURUS = [self::STATUS_SUBMITTED, self::STATUS_RETURNED];
+
+    protected function casts(): array
+    {
+        return [
+            'tahap' => 'integer',
+            'tanggal' => 'date:Y-m-d',
+            'beras_lk' => 'integer',
+            'beras_pr' => 'integer',
+            'padi_orang' => 'integer',
+            'padi_gantang' => 'float',
+            'mal_orang' => 'integer',
+            'mal_nominal' => 'integer',
+            'diajukan_at' => 'datetime',
+            'diverifikasi_at' => 'datetime',
+        ];
+    }
+
+    public function periode(): BelongsTo
+    {
+        return $this->belongsTo(Periode::class);
+    }
+
+    public function masjid(): BelongsTo
+    {
+        return $this->belongsTo(Masjid::class);
+    }
+
+    /** Pengurus yang memverifikasi (tetap tampil walau akunnya sudah dihapus). */
+    public function verifikator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh')->withTrashed();
+    }
+
+    /** Zakat fitrah berupa uang, satu baris per ketentuan. */
+    public function fitrah(): HasMany
+    {
+        return $this->hasMany(SetoranFitrah::class)->orderBy('ketentuan_zakat_id');
+    }
+
+    /** Jumlah jiwa zakat fitrah (uang + beras). */
+    public function totalJiwa(): int
+    {
+        return $this->fitrah->sum(fn($baris) => $baris->jiwa()) + $this->beras_lk + $this->beras_pr;
+    }
+
+    public function nilaiFitrahUang(): int
+    {
+        return $this->fitrah->sum(fn($baris) => $baris->jiwa() * $this->periode->pricePerPerson($baris->ketentuan));
+    }
+
+    public function nilaiFitrahBeras(): int
+    {
+        return ($this->beras_lk + $this->beras_pr) * $this->periode->harga_fitrah_beras;
+    }
+
+    /** Gantang dihitung per 0,01 agar pembulatan tidak meleset karena float. */
+    public function nilaiPadi(): int
+    {
+        return (int) round(round($this->padi_gantang * 100) * $this->periode->harga_padi / 100);
+    }
+
+    /** Zakat fitrah: uang + beras. */
+    public function nilaiFitrah(): int
+    {
+        return $this->nilaiFitrahUang() + $this->nilaiFitrahBeras();
+    }
+
+    /** Zakat mal: padi + tijarah, perhiasan, ternak, dll. */
+    public function nilaiMal(): int
+    {
+        return $this->nilaiPadi() + $this->mal_nominal;
+    }
+
+    /** Uang yang benar-benar diserahkan, tanpa nilai beras & padi. */
+    public function uangTunai(): int
+    {
+        return $this->nilaiFitrahUang() + $this->mal_nominal;
+    }
+
+    /** Perkiraan berat beras (kg) dari takaran per jiwa, bukan hasil timbangan. */
+    public function beratBeras(): float
+    {
+        return round(($this->beras_lk + $this->beras_pr) * $this->periode->takaran_beras, 2);
+    }
+
+    /** Total nilai setoran (rupiah), termasuk beras & padi yang dinilai dengan uang. */
+    public function total(): int
+    {
+        return $this->nilaiFitrah() + $this->nilaiMal();
+    }
+}

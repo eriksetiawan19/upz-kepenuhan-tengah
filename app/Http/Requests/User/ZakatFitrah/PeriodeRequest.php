@@ -25,6 +25,8 @@ class PeriodeRequest extends FormRequest
             'tanggal_buka' => 'required|date_format:Y-m-d',
             'tanggal_tutup' => 'required|date_format:Y-m-d|after_or_equal:tanggal_buka',
             'takaran_beras' => 'required|numeric|between:0.01,100',
+            'harga_fitrah_beras' => 'required|integer|between:1,10000000',
+            'harga_padi' => 'required|integer|between:1,10000000',
             'ketentuan' => 'required|array|max:50',
             'ketentuan.*.id' => 'nullable',
             'ketentuan.*.name' => 'required|string|max:100|distinct:ignore_case',

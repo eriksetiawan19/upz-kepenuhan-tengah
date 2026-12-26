@@ -3,6 +3,7 @@
 use App\Http\Controllers\Masjid\DashboardController;
 use App\Http\Controllers\Masjid\ProfilController;
 use App\Http\Controllers\Masjid\PetugasController;
+use App\Http\Controllers\Masjid\SetoranController;
 use Illuminate\Support\Facades\Route;
 
 // Prefix URL /m dan nama route masjid.* diberikan di routes/web.php.
@@ -10,6 +11,18 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/m/dashboard');
 
 Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+
+Route::controller(SetoranController::class)->prefix('setoran')->name('setoran.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/datatable', 'datatable')->name('datatable');
+    Route::get('/create', 'create')->name('create');
+    Route::get('/{id}/edit', 'edit')->name('edit');
+    Route::get('/{id}/detail', 'detail')->name('detail');
+    Route::post('/', 'store')->name('store');
+    Route::put('/{id}', 'update')->name('update');
+    Route::put('/{id}/submit', 'submit')->name('submit');
+    Route::delete('/{id}', 'destroy')->name('destroy');
+});
 
 Route::controller(PetugasController::class)->prefix('petugas')->name('petugas.')->group(function () {
     Route::get('/', 'index')->name('index');

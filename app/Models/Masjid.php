@@ -31,4 +31,9 @@ class Masjid extends Model
     {
         return $this->hasMany(PetugasMasjid::class);
     }
+
+    public function setoran(): HasMany
+    {
+        return $this->hasMany(Setoran::class);
+    }
 }

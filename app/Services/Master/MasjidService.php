@@ -77,6 +77,9 @@ class MasjidService
             if ($masjid->petugas()->exists()) {
                 throw new AppException('Masjid masih memiliki petugas, tidak bisa dihapus. Hapus petugasnya dulu atau nonaktifkan masjidnya.', 409);
             }
+            if ($masjid->setoran()->exists()) {
+                throw new AppException('Masjid sudah memiliki setoran, tidak bisa dihapus. Nonaktifkan saja masjidnya.', 409);
+            }
 
             $masjid->delete();
             LogHelper::delete('Deleted mosque ' . $masjid->name, $masjid);

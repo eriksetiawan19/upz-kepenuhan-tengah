@@ -41,8 +41,18 @@ class PermissionGroupSeeder extends Seeder
                 'permissions' => [
                     ['name' => 'periode.view', 'description' => 'Melihat daftar periode zakat fitrah'],
                     ['name' => 'periode.create', 'description' => 'Menambah periode zakat fitrah'],
-                    ['name' => 'periode.edit', 'description' => 'Mengedit, membuka, dan menutup periode zakat fitrah'],
+                    ['name' => 'periode.edit', 'description' => 'Mengedit periode zakat fitrah'],
                     ['name' => 'periode.delete', 'description' => 'Menghapus periode zakat fitrah'],
+                ],
+            ],
+            [
+                'group_name' => 'Setoran Masjid',
+                'permissions' => [
+                    ['name' => 'setoran.view', 'description' => 'Melihat setoran zakat semua masjid'],
+                    ['name' => 'setoran.create', 'description' => 'Menginput setoran atas nama masjid'],
+                    ['name' => 'setoran.edit', 'description' => 'Mengoreksi setoran yang belum diverifikasi'],
+                    ['name' => 'setoran.delete', 'description' => 'Menghapus setoran yang belum diverifikasi'],
+                    ['name' => 'setoran.verify', 'description' => 'Memverifikasi dan mengembalikan setoran'],
                 ],
             ],
             [

@@ -35,9 +35,10 @@ class MenuHelper
                 ],
             ],
             [
-                'heading' => 'Zakat Fitrah',
+                'heading' => 'Penerimaan Zakat',
                 'items' => [
                     ['page' => 'periode', 'label' => 'Periode', 'icon' => 'ph-duotone ph-calendar-dots', 'route' => 'zakat_fitrah.periode.index', 'permission' => 'periode.view'],
+                    ['page' => 'setoran', 'label' => 'Setoran Masjid', 'icon' => 'ph-duotone ph-hand-coins', 'route' => 'zakat_fitrah.setoran.index', 'permission' => 'setoran.view'],
                 ],
             ],
             [
@@ -59,6 +60,7 @@ class MenuHelper
                 'heading' => null,
                 'items' => [
                     ['page' => 'masjid_dashboard', 'label' => 'Dashboard', 'icon' => 'ph-duotone ph-squares-four', 'route' => 'masjid.dashboard.index'],
+                    ['page' => 'setoran', 'label' => 'Setoran Zakat', 'icon' => 'ph-duotone ph-hand-coins', 'route' => 'masjid.setoran.index'],
                     ['page' => 'petugas_masjid', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'masjid.petugas.index'],
                 ],
             ],

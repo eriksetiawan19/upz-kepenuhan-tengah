@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | v0.2 — Fase 1 selesai; Fase 2 berjalan (Masjid, Petugas Masjid & Periode selesai, Jenis penerimaan belum) |
+| Status | v0.2 — Fase 1 selesai; Fase 2 berjalan (Masjid, Petugas Masjid & Periode selesai); Fase 3 berjalan (Setoran selesai, Rekapitulasi & Pembagian belum) |
 | Tanggal | 22 Desember 2026 (diperbarui 26 Desember 2026) |
 | Lokasi project | `projects/fl/baznaz` |
 | Repository | `github.com/eriksetiawan19/upz-kepenuhan-tengah` |
@@ -128,7 +128,7 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Tambah/edit: nama (unik di antara masjid yang belum dihapus), alamat, RT/RW, ketua takmir, no. HP, lokasi di peta, status aktif.
 - Lokasi opsional: klik peta / geser penanda, atau tempel koordinat dari Google Maps. Latitude & longitude harus terisi keduanya atau kosong keduanya.
 - Masjid dinonaktifkan → semua petugasnya tidak bisa login dan dikeluarkan pada request berikutnya.
-- Hapus (soft delete) ditolak selama masjid masih punya petugas.
+- Hapus (soft delete) ditolak selama masjid masih punya petugas atau pernah punya setoran.
 - Peta Sebaran Masjid (`/u/masjid/map`, izin `masjid.view`): penanda semua masjid yang punya lokasi, masjid nonaktif lebih pudar; klik penanda untuk alamat, ketua takmir, dan jumlah petugas.
 
 ### 5.9 Petugas Masjid (`/u/petugas-masjid`)
@@ -142,14 +142,27 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Petugas tidak bisa menonaktifkan, menghapus, atau me-reset password akunnya sendiri (ganti password lewat Profil Saya).
 
 ### 5.11 Periode Zakat Fitrah (`/u/periode`)
-- Menu **Zakat Fitrah** → Periode.
+- Menu **Penerimaan Zakat** → Periode.
 - Satu periode = satu Ramadan, dibuat pengurus UPZ setahun sekali. Masjid tidak menginput periode.
-- Isi: tahun Hijriah (dipilih; satu tahun hanya satu periode, unik di antara periode yang belum dihapus), tanggal buka & tutup input, dan takaran beras per jiwa (kg, default 2,5).
+- Isi: tahun Hijriah (dipilih; satu tahun hanya satu periode, unik di antara periode yang belum dihapus), tanggal buka & tutup input, takaran beras per jiwa (kg, default 2,5), nilai fitrah beras per jiwa (Rp), dan harga padi per gantang (Rp).
 - Ketentuan zakat: daftar di dalam periode (minimal satu), masing-masing nama (tidak boleh sama dalam satu periode), keterangan (opsional), dan harga beras per kg (Rp). Harga per jiwa tidak diinput: harga per kg × takaran beras per jiwa, dibulatkan ke rupiah.
 - Nama periode tidak diinput, dibentuk dari tahun Hijriah: "Ramadan 1448 H / 2027".
-- Form tambah terisi otomatis dari periode terakhir: tahun +1 dan salinan ketentuan zakatnya (periode lama tidak ikut berubah). Tanggal diisi manual.
+- Form tambah terisi otomatis dari periode terakhir: tahun +1 serta salinan harga dan ketentuan zakatnya (periode lama tidak ikut berubah). Tanggal diisi manual.
 - Status: **Belum Dibuka** → **Dibuka** → **Ditutup**, otomatis dari tanggal hari ini terhadap tanggal buka & tutup (keduanya termasuk), tidak disimpan. Rentang tanggal antar periode tidak boleh bertumpuk, jadi hanya satu periode dibuka pada satu waktu.
-- Periode yang ditutup terkunci; untuk koreksi, buka kembali dengan memperpanjang tanggal tutup. Menutup lebih awal = memajukan tanggal tutup. Hanya periode yang belum dibuka yang bisa dihapus (soft delete).
+- Periode yang ditutup terkunci; untuk koreksi, buka kembali dengan memperpanjang tanggal tutup. Menutup lebih awal = memajukan tanggal tutup. Hanya periode yang belum dibuka dan belum punya setoran yang bisa dihapus (soft delete).
+- Harga dan takaran tidak bisa diubah setelah ada setoran yang diverifikasi; ketentuan yang sudah dipakai setoran tidak bisa dihapus.
+
+### 5.12 Setoran Zakat (`/m/setoran`, `/u/setoran`)
+- Tambah dan edit memakai halaman sendiri (`/create`, `/{id}/edit`), bukan modal.
+- Satu masjid boleh beberapa kali setor dalam satu periode. Nomor tahap otomatis per masjid per periode. Isinya **penerimaan baru saja**, bukan kumulatif.
+- Isi: tanggal setor (sejak periode dibuka s.d. hari ini), **Zakat Fitrah** (uang per ketentuan dan beras; jiwa LK & PR), **Zakat Mal** (padi: orang & gantang; tijarah, perhiasan, ternak, dll.: orang & nominal), catatan. Subtotal fitrah dan mal selalu ditampilkan terpisah. Minimal satu terisi.
+- Nilai rupiah tidak disimpan, dihitung dari harga periodenya. Total nilai dirinci menjadi uang tunai (fitrah uang + zakat mal), beras (perkiraan kg = jiwa × takaran), dan padi (gantang), karena beras & padi diserahkan sebagai barang.
+- Alur status: **Draf** → **Diajukan** → **Diverifikasi**, atau **Dikembalikan** dengan catatan → diperbaiki dan diajukan ulang.
+- Petugas masjid mengisi, mengedit, mengajukan, dan menghapus setoran masjidnya sendiri selama berstatus draf/dikembalikan.
+- Pengurus melihat setoran semua masjid, memverifikasi/mengembalikan, mengoreksi yang diajukan/dikembalikan, dan menginput atas nama masjid (langsung berstatus diajukan). Setoran terverifikasi terkunci; bila keliru, kembalikan dulu.
+- Mengisi, mengedit, dan mengajukan hanya bisa saat periode dibuka; verifikasi tetap bisa setelah periode ditutup.
+- Ringkasan di atas tabel (zakat fitrah, zakat mal, total nilai, terverifikasi) mengikuti filter periode, masjid, dan status.
+- Penerimaan langsung di UPZ Kelurahan dicatat dengan mendaftarkannya sebagai pos di data Masjid.
 
 ## 6. Permission (guard `web`)
 
@@ -160,11 +173,12 @@ Didaftarkan di `PermissionGroupSeeder::groups()`, otomatis tersinkron ke Root.
 | Masjid | `masjid.view`, `masjid.create`, `masjid.edit`, `masjid.delete` |
 | Petugas Masjid | `petugas_masjid.view`, `petugas_masjid.create`, `petugas_masjid.edit`, `petugas_masjid.delete`, `petugas_masjid.reset_password` |
 | Periode | `periode.view`, `periode.create`, `periode.edit`, `periode.delete` |
+| Setoran Masjid | `setoran.view`, `setoran.create`, `setoran.edit`, `setoran.delete`, `setoran.verify` (termasuk mengembalikan) |
 | Role & Hak Akses | `role.view`, `role.create`, `role.edit`, `role.delete`, `role.permission` |
 | User | `user.view`, `user.create`, `user.edit`, `user.delete`, `user.reset_password` |
 | Log Aktivitas | `log_aktivitas.view`, `log_aktivitas.view_all` |
 
-Rencana fase berikutnya: `jenis_penerimaan.*`, `rekap.view|edit|verify`, `laporan.view|export`.
+Rencana fase berikutnya: `laporan.view|export`.
 
 ## 7. Data
 
@@ -174,8 +188,10 @@ Rencana fase berikutnya: `jenis_penerimaan.*`, `rekap.view|edit|verify`, `lapora
 | `roles`, `permissions`, `model_has_*`, `role_has_permissions` | Spatie Permission (guard `web`); `permissions` ditambah `group_name`, `group_order`, `order`, `description` |
 | `masjid` | Data masjid: name, alamat, rt_rw, latitude & longitude (opsional), ketua_takmir (ketua/takmir), phone, is_active, soft delete |
 | `petugas_masjid` | Akun petugas masjid: masjid_id, name, username (unik, juga terhadap `users`), password, phone, is_active, last_login_at/ip, remember_token, soft delete |
-| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), soft delete; status dihitung dari tanggal |
+| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), harga_fitrah_beras, harga_padi (Rp, 0 = belum diisi), soft delete; status dihitung dari tanggal |
 | `ketentuan_zakat` | Ketentuan zakat per periode: periode_id, name, description (opsional), harga_per_kg (Rp; harga per jiwa dihitung, tidak disimpan) |
+| `setoran` | Setoran masjid: periode_id, masjid_id, tahap, tanggal, beras_lk/pr, padi_orang/gantang, mal_orang/nominal, catatan, status (`draft`/`submitted`/`verified`/`returned`), catatan_verifikasi, diajukan_at, diverifikasi_at/oleh, soft delete |
+| `setoran_fitrah` | Jiwa fitrah uang per ketentuan: setoran_id, ketentuan_zakat_id, jiwa_lk, jiwa_pr |
 | `log_aktivitas` | user_id **atau** petugas_masjid_id + masjid_id, action, description, data (JSON), platform/device/browser/ip |
 
 ## 8. Rencana Modul Zakat (Fase 2–4)
@@ -185,17 +201,15 @@ Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 ### 8.1 Master (Fase 2)
 - **Masjid** (`masjid.*`) — selesai, lihat 5.8.
 - **Petugas Masjid** (`petugas_masjid.*`) — selesai, lihat 5.9.
-- **Jenis penerimaan** (`jenis_penerimaan.*`): Zakat Fitrah (beras), Zakat Fitrah (uang), Zakat Mal, Infak/Sedekah, Fidyah (beras/uang). Satuan: Rp, kg, atau liter.
+- Jenis penerimaan tidak dibuat sebagai master: isian setoran mengikuti lembar rekapitulasi UPZ 1447 H, lihat 5.12.
 
 ### 8.2 Zakat Fitrah: Periode (Fase 2)
 - **Periode** (`periode.*`), termasuk takaran beras & ketentuan zakat per periode — selesai, lihat 5.11.
-- Modul sendiri (menu **Zakat Fitrah**, route `zakat_fitrah.*`), bukan data master.
+- Modul sendiri (menu **Penerimaan Zakat**, route `zakat_fitrah.*`), bukan data master.
 
-### 8.3 Rekap penerimaan (Fase 3)
-- Rekap hanya bisa diisi saat periodenya dibuka (hari ini di dalam rentang buka–tutup input). Takaran beras dan ketentuan zakat periode itu dipakai untuk cek kewajaran.
-- Masjid mengisi satu rekap per periode: jumlah muzakki (KK), jumlah jiwa, lalu nominal per jenis penerimaan (uang dalam Rp, beras dalam kg/liter), catatan, dan lampiran foto/scan bukti (opsional).
-- Alur status: **Draf** → **Diajukan** (masjid) → **Diverifikasi** (UPZ) atau **Dikembalikan** dengan catatan → masjid memperbaiki dan mengajukan ulang. Rekap yang sudah diverifikasi terkunci.
-- Pengurus dengan `rekap.edit` bisa menginput/mengoreksi rekap atas nama masjid (tercatat di log).
+### 8.3 Setoran & rekapitulasi (Fase 3)
+- **Setoran** (`setoran.*`) — selesai, lihat 5.12.
+- **Rekapitulasi** semua pos dan **pembagian** ke asnaf (jumlah mustahik per masjid, persentase, tunai & voucher) menyusul.
 
 ### 8.4 Laporan & dashboard (Fase 4)
 - Dashboard UPZ: jumlah masjid sudah/belum melapor, total uang & beras per jenis, grafik per masjid.
@@ -221,7 +235,7 @@ Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 - [x] `php artisan test` hijau.
 
 ## 11. Keputusan Terbuka
-1. **Rincian jenis penerimaan:** apakah daftar di 8.1 sudah sesuai format laporan BAZNAS Kabupaten Rokan Hulu? Apakah zakat fitrah beras dicatat dalam kg atau liter?
+1. **Arti tahap:** diasumsikan setiap setoran berisi penerimaan baru saja (bukan kumulatif); perlu dipastikan ke pengurus UPZ.
 2. **Tingkat detail input:** cukup rekap total per masjid, atau masjid juga perlu menginput daftar muzakki (nama KK, jumlah jiwa, nominal)?
 3. **Penyaluran:** apakah pencatatan penyaluran ke mustahik (dan hak amil) masuk lingkup aplikasi?
 4. **Periode:** diputuskan hanya Ramadan (zakat fitrah), lihat 5.11. Rekap di luar Ramadan untuk zakat mal/infak belum masuk lingkup.

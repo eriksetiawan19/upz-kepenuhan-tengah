@@ -404,6 +404,11 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
 .ketentuan-list-info { flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .ketentuan-list-price { flex: 0 0 auto; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+/* Form setoran: ringkasan di kolom kanan ikut terlihat saat halaman digulir (di layar lebih kecil kolomnya di bawah). */
+@media (min-width: 1400px) {
+  .setoran-ringkasan { position: sticky; top: 6rem; }
+}
+
 /* Peta Leaflet (map.js). isolation: z-index internal Leaflet (s.d. 1000) tidak menutupi header/dropdown. */
 .app-map {
   height: 260px;
