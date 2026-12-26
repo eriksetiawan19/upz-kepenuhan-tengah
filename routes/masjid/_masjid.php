@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Masjid\DashboardController;
+use App\Http\Controllers\Masjid\PembagianController;
 use App\Http\Controllers\Masjid\ProfilController;
 use App\Http\Controllers\Masjid\PetugasController;
 use App\Http\Controllers\Masjid\SetoranController;
@@ -22,6 +23,11 @@ Route::controller(SetoranController::class)->prefix('setoran')->name('setoran.')
     Route::put('/{id}', 'update')->name('update');
     Route::put('/{id}/submit', 'submit')->name('submit');
     Route::delete('/{id}', 'destroy')->name('destroy');
+});
+
+Route::controller(PembagianController::class)->prefix('pembagian')->name('pembagian.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::put('/{id}/mustahik', 'updateMustahik')->name('update_mustahik');
 });
 
 Route::controller(PetugasController::class)->prefix('petugas')->name('petugas.')->group(function () {

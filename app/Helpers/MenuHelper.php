@@ -39,6 +39,7 @@ class MenuHelper
                 'items' => [
                     ['page' => 'periode', 'label' => 'Periode', 'icon' => 'ph-duotone ph-calendar-dots', 'route' => 'zakat_fitrah.periode.index', 'permission' => 'periode.view'],
                     ['page' => 'setoran', 'label' => 'Setoran Masjid', 'icon' => 'ph-duotone ph-hand-coins', 'route' => 'zakat_fitrah.setoran.index', 'permission' => 'setoran.view'],
+                    ['page' => 'pembagian', 'label' => 'Pembagian Asnaf', 'icon' => 'ph-duotone ph-chart-pie-slice', 'route' => 'zakat_fitrah.pembagian.index', 'permission' => 'pembagian.view'],
                 ],
             ],
             [
@@ -61,6 +62,7 @@ class MenuHelper
                 'items' => [
                     ['page' => 'masjid_dashboard', 'label' => 'Dashboard', 'icon' => 'ph-duotone ph-squares-four', 'route' => 'masjid.dashboard.index'],
                     ['page' => 'setoran', 'label' => 'Setoran Zakat', 'icon' => 'ph-duotone ph-hand-coins', 'route' => 'masjid.setoran.index'],
+                    ['page' => 'pembagian', 'label' => 'Pembagian Zakat', 'icon' => 'ph-duotone ph-chart-pie-slice', 'route' => 'masjid.pembagian.index'],
                     ['page' => 'petugas_masjid', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'masjid.petugas.index'],
                 ],
             ],

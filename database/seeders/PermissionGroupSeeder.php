@@ -56,6 +56,14 @@ class PermissionGroupSeeder extends Seeder
                 ],
             ],
             [
+                'group_name' => 'Pembagian Asnaf',
+                'permissions' => [
+                    ['name' => 'pembagian.view', 'description' => 'Melihat pembagian zakat ke asnaf'],
+                    ['name' => 'pembagian.edit', 'description' => 'Mengatur persentase asnaf dan jumlah penerima tiap masjid'],
+                    ['name' => 'pembagian.finalize', 'description' => 'Menetapkan pembagian dan membatalkan penetapannya'],
+                ],
+            ],
+            [
                 'group_name' => 'Role & Hak Akses',
                 'permissions' => [
                     ['name' => 'role.view', 'description' => 'Melihat daftar role'],

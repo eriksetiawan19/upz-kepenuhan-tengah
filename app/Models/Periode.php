@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\AppException;
 use Database\Factories\PeriodeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -41,6 +42,7 @@ class Periode extends Model
             'takaran_beras' => 'float',
             'harga_fitrah_beras' => 'integer',
             'harga_padi' => 'integer',
+            'pembagian_ditetapkan_at' => 'datetime',
         ];
     }
 
@@ -53,6 +55,20 @@ class Periode extends Model
     public function setoran(): HasMany
     {
         return $this->hasMany(Setoran::class);
+    }
+
+    /** Asnaf penerima zakat periode ini, sesuai urutan input. */
+    public function asnaf(): HasMany
+    {
+        return $this->hasMany(Asnaf::class)->orderBy('id');
+    }
+
+    /** Tolak perubahan yang memengaruhi hitungan pembagian setelah pembagian ditetapkan. */
+    public function guardPembagian(): void
+    {
+        if ($this->pembagian_ditetapkan_at) {
+            throw new AppException('Pembagian asnaf periode ini sudah ditetapkan. Batalkan penetapannya dulu.', 409);
+        }
     }
 
     /** Harga per jiwa (rupiah bulat) = harga per kg x takaran beras. Takaran dihitung per 0,01 kg agar pembulatan tidak meleset karena float. */

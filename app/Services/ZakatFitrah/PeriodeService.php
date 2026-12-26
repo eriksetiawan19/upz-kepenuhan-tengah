@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Helpers\FunctionHelper;
 use App\Helpers\LogHelper;
 use App\Helpers\SecurityHelper;
+use App\Models\Asnaf;
 use App\Models\Periode;
 use App\Models\KetentuanZakat;
 use App\Models\Setoran;
@@ -86,8 +87,12 @@ class PeriodeService
     public function create(array $data): Periode
     {
         return DB::transaction(function () use ($data) {
+            $last = Periode::orderByDesc('tahun_hijriah')->first();
             $periode = Periode::create(Arr::except($data, 'ketentuan'));
             $this->syncKetentuan($periode, $data['ketentuan']);
+            // Persentase asnaf disalin dari periode terakhir, bisa diubah di halaman Pembagian Asnaf.
+            $asnaf = $last?->asnaf()->get()->map->only(['name', 'persen_fitrah', 'persen_mal', 'persen_voucher'])->all();
+            $periode->asnaf()->createMany($asnaf ?: Asnaf::DEFAULTS);
             LogHelper::insert('Created period ' . $periode->name, $this->logData($periode));
 
             return $periode;

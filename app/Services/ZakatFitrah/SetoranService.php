@@ -111,23 +111,33 @@ class SetoranService
     /** Verifikasi tetap bisa dilakukan setelah periode ditutup. */
     public function verify($id): void
     {
-        $this->changeStatus($id, [Setoran::STATUS_SUBMITTED], 'diverifikasi', 'Verified', fn() => [
-            'status' => Setoran::STATUS_VERIFIED,
-            'catatan_verifikasi' => null,
-            'diverifikasi_at' => now(),
-            'diverifikasi_oleh' => auth('web')->id(),
-        ]);
+        $this->changeStatus($id, [Setoran::STATUS_SUBMITTED], 'diverifikasi', 'Verified', function (Setoran $setoran) {
+            $setoran->periode->guardPembagian();
+
+            return [
+                'status' => Setoran::STATUS_VERIFIED,
+                'catatan_verifikasi' => null,
+                'diverifikasi_at' => now(),
+                'diverifikasi_oleh' => auth('web')->id(),
+            ];
+        });
     }
 
     /** Kembalikan ke masjid untuk diperbaiki; juga dipakai membatalkan verifikasi yang keliru. */
     public function return($id, string $catatan): void
     {
-        $this->changeStatus($id, [Setoran::STATUS_SUBMITTED, Setoran::STATUS_VERIFIED], 'dikembalikan', 'Returned', fn() => [
-            'status' => Setoran::STATUS_RETURNED,
-            'catatan_verifikasi' => $catatan,
-            'diverifikasi_at' => null,
-            'diverifikasi_oleh' => null,
-        ]);
+        $this->changeStatus($id, [Setoran::STATUS_SUBMITTED, Setoran::STATUS_VERIFIED], 'dikembalikan', 'Returned', function (Setoran $setoran) use ($catatan) {
+            if ($setoran->status === Setoran::STATUS_VERIFIED) {
+                $setoran->periode->guardPembagian();
+            }
+
+            return [
+                'status' => Setoran::STATUS_RETURNED,
+                'catatan_verifikasi' => $catatan,
+                'diverifikasi_at' => null,
+                'diverifikasi_oleh' => null,
+            ];
+        });
     }
 
     public function delete($id, array $editable = Setoran::EDITABLE_PENGURUS): void
@@ -154,12 +164,13 @@ class SetoranService
         });
     }
 
-    /** Periode ikut dikunci: PeriodeService mengecek setoran terverifikasi sebelum mengubah harga. */
+    /** Periode ikut dikunci: PeriodeService mengecek setoran terverifikasi sebelum mengubah harga, PembagianService saat menetapkan. */
     private function lock($id): Setoran
     {
-        Periode::lockForUpdate()->find(Setoran::findOrFail($id)->periode_id);
+        $periode = Periode::lockForUpdate()->find(Setoran::findOrFail($id)->periode_id);
 
-        return Setoran::with('periode', 'masjid')->lockForUpdate()->findOrFail($id);
+        // Pakai baris periode yang baru dikunci, bukan hasil baca ulang yang bisa berasal dari snapshot transaksi.
+        return Setoran::with('masjid')->lockForUpdate()->findOrFail($id)->setRelation('periode', $periode);
     }
 
     private function guardStatus(Setoran $setoran, array $allowed, string $aksi): void

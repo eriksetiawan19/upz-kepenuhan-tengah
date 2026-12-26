@@ -36,4 +36,9 @@ class Masjid extends Model
     {
         return $this->hasMany(Setoran::class);
     }
+
+    public function mustahik(): HasMany
+    {
+        return $this->hasMany(Mustahik::class);
+    }
 }

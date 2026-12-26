@@ -18,6 +18,7 @@ class RoleSeeder extends Seeder
                 'petugas_masjid.view', 'petugas_masjid.create', 'petugas_masjid.edit', 'petugas_masjid.delete', 'petugas_masjid.reset_password',
                 'periode.view', 'periode.create', 'periode.edit', 'periode.delete',
                 'setoran.view', 'setoran.create', 'setoran.edit', 'setoran.delete', 'setoran.verify',
+                'pembagian.view', 'pembagian.edit', 'pembagian.finalize',
                 'role.view', 'role.create', 'role.edit', 'role.delete', 'role.permission',
                 'user.view', 'user.create', 'user.edit', 'user.delete', 'user.reset_password',
                 'log_aktivitas.view', 'log_aktivitas.view_all',
@@ -25,6 +26,7 @@ class RoleSeeder extends Seeder
             // Bendahara / petugas input.
             ConstantsHelper::ROLE_OPERATOR => [
                 'setoran.view', 'setoran.create', 'setoran.edit',
+                'pembagian.view',
                 'log_aktivitas.view',
             ],
         ];

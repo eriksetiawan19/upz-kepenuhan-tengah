@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | v0.2 — Fase 1 selesai; Fase 2 berjalan (Masjid, Petugas Masjid & Periode selesai); Fase 3 berjalan (Setoran selesai, Rekapitulasi & Pembagian belum) |
+| Status | v0.2 — Fase 1 selesai; Fase 2 berjalan (Masjid, Petugas Masjid & Periode selesai); Fase 3 selesai (Setoran & Pembagian Asnaf) |
 | Tanggal | 22 Desember 2026 (diperbarui 26 Desember 2026) |
 | Lokasi project | `projects/fl/baznaz` |
 | Repository | `github.com/eriksetiawan19/upz-kepenuhan-tengah` |
@@ -164,6 +164,14 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Ringkasan di atas tabel (zakat fitrah, zakat mal, total nilai, terverifikasi) mengikuti filter periode, masjid, dan status.
 - Penerimaan langsung di UPZ Kelurahan dicatat dengan mendaftarkannya sebagai pos di data Masjid.
 
+### 5.13 Pembagian Asnaf (`/u/pembagian`, `/m/pembagian`)
+- Daftar asnaf diatur per periode: nama, persentase dari total zakat fitrah, persentase dari total zakat mal, dan persentase voucher. Asnaf bisa ditambah, diubah, atau dihapus (selama belum ada jumlah penerimanya). Total persentase per sumber maksimal 100%.
+- Isi awal menyalin periode sebelumnya; bila belum ada, memakai lembar rekapitulasi 1447 H: fakir 30% fitrah + 15% mal, miskin 70% + 49%, amil 8% mal, sabilillah 8% mal. Sisa 20% zakat mal tampil sebagai "Sisa di UPZ".
+- Masjid mengisi **jumlah orang** per asnaf selama periode dibuka (bukan daftar nama). Pengurus bisa mengisi/mengoreksi untuk masjid mana pun.
+- Dana asnaf dihitung dari setoran **terverifikasi** semua masjid, dibagi rata ke seluruh penerimanya, dibulatkan ke bawah ke rupiah. Nilai rupiah tidak disimpan.
+- Bagian tunai dibayar masjid dari penerimaannya; bagian voucher diberikan UPZ. Disetor ke UPZ = penerimaan masjid − tunai yang dibayar masjid; bila minus, UPZ yang menambah.
+- **Tetapkan Pembagian** mengunci persentase, jumlah penerima, dan setoran terverifikasi, lalu hasilnya terlihat masjid. Ditolak bila belum ada setoran terverifikasi, masih ada setoran berstatus diajukan, atau ada asnaf berdana tanpa penerima. Penetapan bisa dibatalkan.
+
 ## 6. Permission (guard `web`)
 
 Didaftarkan di `PermissionGroupSeeder::groups()`, otomatis tersinkron ke Root.
@@ -174,6 +182,7 @@ Didaftarkan di `PermissionGroupSeeder::groups()`, otomatis tersinkron ke Root.
 | Petugas Masjid | `petugas_masjid.view`, `petugas_masjid.create`, `petugas_masjid.edit`, `petugas_masjid.delete`, `petugas_masjid.reset_password` |
 | Periode | `periode.view`, `periode.create`, `periode.edit`, `periode.delete` |
 | Setoran Masjid | `setoran.view`, `setoran.create`, `setoran.edit`, `setoran.delete`, `setoran.verify` (termasuk mengembalikan) |
+| Pembagian Asnaf | `pembagian.view`, `pembagian.edit`, `pembagian.finalize` (termasuk membatalkan) |
 | Role & Hak Akses | `role.view`, `role.create`, `role.edit`, `role.delete`, `role.permission` |
 | User | `user.view`, `user.create`, `user.edit`, `user.delete`, `user.reset_password` |
 | Log Aktivitas | `log_aktivitas.view`, `log_aktivitas.view_all` |
@@ -188,10 +197,12 @@ Rencana fase berikutnya: `laporan.view|export`.
 | `roles`, `permissions`, `model_has_*`, `role_has_permissions` | Spatie Permission (guard `web`); `permissions` ditambah `group_name`, `group_order`, `order`, `description` |
 | `masjid` | Data masjid: name, alamat, rt_rw, latitude & longitude (opsional), ketua_takmir (ketua/takmir), phone, is_active, soft delete |
 | `petugas_masjid` | Akun petugas masjid: masjid_id, name, username (unik, juga terhadap `users`), password, phone, is_active, last_login_at/ip, remember_token, soft delete |
-| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), harga_fitrah_beras, harga_padi (Rp, 0 = belum diisi), soft delete; status dihitung dari tanggal |
+| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), harga_fitrah_beras, harga_padi (Rp, 0 = belum diisi), pembagian_ditetapkan_at, soft delete; status dihitung dari tanggal |
 | `ketentuan_zakat` | Ketentuan zakat per periode: periode_id, name, description (opsional), harga_per_kg (Rp; harga per jiwa dihitung, tidak disimpan) |
 | `setoran` | Setoran masjid: periode_id, masjid_id, tahap, tanggal, beras_lk/pr, padi_orang/gantang, mal_orang/nominal, catatan, status (`draft`/`submitted`/`verified`/`returned`), catatan_verifikasi, diajukan_at, diverifikasi_at/oleh, soft delete |
 | `setoran_fitrah` | Jiwa fitrah uang per ketentuan: setoran_id, ketentuan_zakat_id, jiwa_lk, jiwa_pr |
+| `asnaf` | Asnaf per periode: periode_id, name, persen_fitrah, persen_mal, persen_voucher |
+| `mustahik` | Jumlah penerima: asnaf_id, masjid_id, jumlah |
 | `log_aktivitas` | user_id **atau** petugas_masjid_id + masjid_id, action, description, data (JSON), platform/device/browser/ip |
 
 ## 8. Rencana Modul Zakat (Fase 2–4)
@@ -209,7 +220,7 @@ Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 
 ### 8.3 Setoran & rekapitulasi (Fase 3)
 - **Setoran** (`setoran.*`) — selesai, lihat 5.12.
-- **Rekapitulasi** semua pos dan **pembagian** ke asnaf (jumlah mustahik per masjid, persentase, tunai & voucher) menyusul.
+- **Pembagian asnaf** (`pembagian.*`), termasuk rekapitulasi per masjid — selesai, lihat 5.13.
 
 ### 8.4 Laporan & dashboard (Fase 4)
 - Dashboard UPZ: jumlah masjid sudah/belum melapor, total uang & beras per jenis, grafik per masjid.
@@ -237,7 +248,7 @@ Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 ## 11. Keputusan Terbuka
 1. **Arti tahap:** diasumsikan setiap setoran berisi penerimaan baru saja (bukan kumulatif); perlu dipastikan ke pengurus UPZ.
 2. **Tingkat detail input:** cukup rekap total per masjid, atau masjid juga perlu menginput daftar muzakki (nama KK, jumlah jiwa, nominal)?
-3. **Penyaluran:** apakah pencatatan penyaluran ke mustahik (dan hak amil) masuk lingkup aplikasi?
+3. **Penyaluran:** hitungan jatah per asnaf sudah ada (5.13). Belum diputuskan: peruntukan sisa 20% zakat mal (BAZNAS atau asnaf lain), porsi tunai/voucher fakir & miskin (judul lembar 1447 H menulis 60/40, hitungannya 100% voucher), dan apakah penyerahan ke tiap orang perlu dicatat.
 4. **Periode:** diputuskan hanya Ramadan (zakat fitrah), lihat 5.11. Rekap di luar Ramadan untuk zakat mal/infak belum masuk lingkup.
 5. **Verifikasi:** siapa yang memverifikasi rekap (satu orang/role tertentu), dan apakah rekap yang sudah diverifikasi masih boleh dibuka kembali?
 

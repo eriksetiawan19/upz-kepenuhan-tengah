@@ -81,6 +81,10 @@ class MasjidService
                 throw new AppException('Masjid sudah memiliki setoran, tidak bisa dihapus. Nonaktifkan saja masjidnya.', 409);
             }
 
+            if ($masjid->mustahik()->exists()) {
+                throw new AppException('Masjid sudah memiliki data penerima zakat, tidak bisa dihapus. Nonaktifkan saja masjidnya.', 409);
+            }
+
             $masjid->delete();
             LogHelper::delete('Deleted mosque ' . $masjid->name, $masjid);
         });
