@@ -55,11 +55,11 @@ PRD: `docs/PRD.md`. UI dari template `fl/template` Demo 1, fondasi (helper, base
 - Halaman pakai `<x-app-layout :web="$web">` (kedua guard); plugin per halaman lewat `@push('css_plugin')` / `@push('js_plugin')`, script lewat `@push('script')`.
 - Aset template di `public/assets/{css,js,plugins}` jangan diedit; tambahan aplikasi di `public/assets/app/` (warna brand di `theme.css`).
 - Request data hanya lewat `public/assets/app/js/base-ajax.js`: `ajaxGetData`, `ajaxFormSubmit`, `ajaxPostData`, `ajaxDeleteData`, `initSimpleModalCrud` / `handleAdd|Edit|Delete`. Jangan `$.ajax`/`fetch` mentah.
-- Tabel: `initAjaxDataTable` (template) + `generateDropdown(row.dropdown_item)`; dropdown server-side: `select2AjaxInit`.
+- Tabel: `initAjaxDataTable` (template) + `generateDropdown(row.dropdown_item)`; dropdown server-side: `select2AjaxInit`. Id tabel wajib unik per halaman (`tabel_user`, `tabel_periode`): pilihan kolom tersimpan di cookie per id tabel.
 - Field form & filter tabel wajib pakai komponen `resources/views/components/form/` (dipanggil tanpa prefix folder, contoh pemakaian di komentar atas tiap file):
   `x-form-input`, `x-form-input-number`, `x-form-textarea`, `x-form-select`, `x-form-select2`, `x-form-select2-ajax`, `x-form-checkbox`, `x-form-radio`, `x-form-switch`, `x-form-date`, `x-form-phone`, `x-form-map` (Leaflet, perlu `@include('app.partials.map-assets')`), `x-form-group`.
   Prop umum: `name`, `id` (default dari name), `label`, `required`, `help`, `value`, `size="sm|lg"`, `bare` (tanpa wadah, untuk filter toolbar), `wrapperClass`.
-  Halaman daftar (tabel) tanpa judul/subjudul kartu: `.card-body` berisi baris tombol (`#btn_add` + `<button class="btn btn-light btn-sm" id="datatable_columns">` = `columnToggleTarget`) lalu `.row g-3` filter. Contoh: halaman User. Wadah `#form_group_{id}` + `.invalid-feedback` dipakai base-ajax untuk error 422.
+  Halaman daftar (tabel) tanpa judul/subjudul kartu: `.card-body` berisi baris tombol (`#btn_add` + `<button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>` = `columnToggleTarget`) lalu `.row g-3` filter. Contoh: halaman User. Wadah `#form_group_{id}` + `.invalid-feedback` dipakai base-ajax untuk error 422.
 - Modal CRUD: `x-modal-form`. Kartu ganti password: `@include('app.partials.change-password', ['action' => ...])`.
 - Contoh lengkap CRUD: modul Role & User (`resources/views/app/user/pengguna/`). Halaman masjid di `resources/views/app/masjid/`.
 

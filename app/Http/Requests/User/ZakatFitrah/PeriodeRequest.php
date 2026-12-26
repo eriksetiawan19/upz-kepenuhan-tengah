@@ -6,6 +6,7 @@ use App\Helpers\SecurityHelper;
 use App\Models\Periode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class PeriodeRequest extends FormRequest
 {
@@ -30,6 +31,26 @@ class PeriodeRequest extends FormRequest
             'ketentuan.*.description' => 'nullable|string|max:255',
             'ketentuan.*.harga_per_kg' => 'required|integer|between:1,10000000',
         ];
+    }
+
+    /** Rentang tanggal tidak boleh bertumpuk dengan periode lain, agar hanya satu periode yang dibuka pada satu waktu. */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->hasAny(['tanggal_buka', 'tanggal_tutup'])) {
+                return;
+            }
+
+            $id = $this->route('id') ? SecurityHelper::decode($this->route('id')) : null;
+            $other = Periode::query()
+                ->when($id, fn($query) => $query->whereKeyNot($id))
+                ->whereDate('tanggal_buka', '<=', $this->input('tanggal_tutup'))
+                ->whereDate('tanggal_tutup', '>=', $this->input('tanggal_buka'))
+                ->first();
+            if ($other) {
+                $validator->errors()->add('tanggal_buka', "Rentang tanggal bertumpuk dengan periode {$other->name}.");
+            }
+        }];
     }
 
     /** id ketentuan ter-encode; yang kosong/tidak valid menjadi null = ketentuan baru. */

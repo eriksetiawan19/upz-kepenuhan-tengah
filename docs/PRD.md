@@ -148,8 +148,8 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Ketentuan zakat: daftar di dalam periode (minimal satu), masing-masing nama (tidak boleh sama dalam satu periode), keterangan (opsional), dan harga beras per kg (Rp). Harga per jiwa tidak diinput: harga per kg × takaran beras per jiwa, dibulatkan ke rupiah.
 - Nama periode tidak diinput, dibentuk dari tahun Hijriah: "Ramadan 1448 H / 2027".
 - Form tambah terisi otomatis dari periode terakhir: tahun +1 dan salinan ketentuan zakatnya (periode lama tidak ikut berubah). Tanggal diisi manual.
-- Status: **Draf** → **Dibuka** → **Ditutup**, diubah manual lewat menu aksi (izin `periode.edit`); tanggal tidak mengubah status otomatis. Hanya satu periode dibuka pada satu waktu.
-- Periode yang ditutup tidak bisa diedit, tetapi bisa dibuka kembali untuk koreksi. Hanya periode draf yang bisa dihapus (soft delete).
+- Status: **Belum Dibuka** → **Dibuka** → **Ditutup**, otomatis dari tanggal hari ini terhadap tanggal buka & tutup (keduanya termasuk), tidak disimpan. Rentang tanggal antar periode tidak boleh bertumpuk, jadi hanya satu periode dibuka pada satu waktu.
+- Periode yang ditutup terkunci; untuk koreksi, buka kembali dengan memperpanjang tanggal tutup. Menutup lebih awal = memajukan tanggal tutup. Hanya periode yang belum dibuka yang bisa dihapus (soft delete).
 
 ## 6. Permission (guard `web`)
 
@@ -159,7 +159,7 @@ Didaftarkan di `PermissionGroupSeeder::groups()`, otomatis tersinkron ke Root.
 |---|---|
 | Masjid | `masjid.view`, `masjid.create`, `masjid.edit`, `masjid.delete` |
 | Petugas Masjid | `petugas_masjid.view`, `petugas_masjid.create`, `petugas_masjid.edit`, `petugas_masjid.delete`, `petugas_masjid.reset_password` |
-| Periode | `periode.view`, `periode.create`, `periode.edit` (termasuk buka/tutup), `periode.delete` |
+| Periode | `periode.view`, `periode.create`, `periode.edit`, `periode.delete` |
 | Role & Hak Akses | `role.view`, `role.create`, `role.edit`, `role.delete`, `role.permission` |
 | User | `user.view`, `user.create`, `user.edit`, `user.delete`, `user.reset_password` |
 | Log Aktivitas | `log_aktivitas.view`, `log_aktivitas.view_all` |
@@ -174,7 +174,7 @@ Rencana fase berikutnya: `jenis_penerimaan.*`, `rekap.view|edit|verify`, `lapora
 | `roles`, `permissions`, `model_has_*`, `role_has_permissions` | Spatie Permission (guard `web`); `permissions` ditambah `group_name`, `group_order`, `order`, `description` |
 | `masjid` | Data masjid: name, alamat, rt_rw, latitude & longitude (opsional), ketua_takmir (ketua/takmir), phone, is_active, soft delete |
 | `petugas_masjid` | Akun petugas masjid: masjid_id, name, username (unik, juga terhadap `users`), password, phone, is_active, last_login_at/ip, remember_token, soft delete |
-| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), status (`draft`/`open`/`closed`), soft delete |
+| `periode` | Periode zakat fitrah: tahun_hijriah, tanggal_buka, tanggal_tutup, takaran_beras (kg, default 2,5), soft delete; status dihitung dari tanggal |
 | `ketentuan_zakat` | Ketentuan zakat per periode: periode_id, name, description (opsional), harga_per_kg (Rp; harga per jiwa dihitung, tidak disimpan) |
 | `log_aktivitas` | user_id **atau** petugas_masjid_id + masjid_id, action, description, data (JSON), platform/device/browser/ip |
 
@@ -192,7 +192,7 @@ Bagian ini adalah rancangan awal yang perlu dikonfirmasi (lihat bagian 11).
 - Modul sendiri (menu **Zakat Fitrah**, route `zakat_fitrah.*`), bukan data master.
 
 ### 8.3 Rekap penerimaan (Fase 3)
-- Rekap hanya bisa diisi saat periodenya dibuka dan tanggalnya di dalam rentang buka–tutup input. Takaran beras dan ketentuan zakat periode itu dipakai untuk cek kewajaran.
+- Rekap hanya bisa diisi saat periodenya dibuka (hari ini di dalam rentang buka–tutup input). Takaran beras dan ketentuan zakat periode itu dipakai untuk cek kewajaran.
 - Masjid mengisi satu rekap per periode: jumlah muzakki (KK), jumlah jiwa, lalu nominal per jenis penerimaan (uang dalam Rp, beras dalam kg/liter), catatan, dan lampiran foto/scan bukti (opsional).
 - Alur status: **Draf** → **Diajukan** (masjid) → **Diverifikasi** (UPZ) atau **Dikembalikan** dengan catatan → masjid memperbaiki dan mengajukan ulang. Rekap yang sudah diverifikasi terkunci.
 - Pengurus dengan `rekap.edit` bisa menginput/mengoreksi rekap atas nama masjid (tercatat di log).

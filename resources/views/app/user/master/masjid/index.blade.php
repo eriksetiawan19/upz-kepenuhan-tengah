@@ -6,7 +6,7 @@
                     <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Masjid</button>
                 @endcan
                 <a href="{{ route("$routePrefix.map") }}" class="btn btn-light btn-sm"><i class="ph ph-map-trifold"></i>Peta Sebaran Masjid</a>
-                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
@@ -17,7 +17,7 @@
                 </div>
             </div>
         </div>
-        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="datatable">
+        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_masjid">
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
@@ -59,7 +59,7 @@
     @endpush
     @push('script')
         <script>
-            initAjaxDataTable('#datatable', {
+            initAjaxDataTable('#tabel_masjid', {
                 ajax: {
                     url: '{{ route(FunctionHelper::routeDatatable($routePrefix)) }}',
                     data: function(d) {
@@ -110,7 +110,7 @@
             });
 
             $('#filter_status').on('change', function() {
-                reloadAjaxDataTable('#datatable', true);
+                reloadAjaxDataTable('#tabel_masjid', true);
             });
 
             initSimpleModalCrud({
@@ -131,7 +131,7 @@
                     $('#is_active').prop('checked', !!data.is_active);
                 },
                 onSuccessProcess: function() {
-                    reloadAjaxDataTable('#datatable');
+                    reloadAjaxDataTable('#tabel_masjid');
                 },
             });
         </script>

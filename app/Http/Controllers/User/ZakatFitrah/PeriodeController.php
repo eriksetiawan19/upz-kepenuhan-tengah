@@ -52,20 +52,6 @@ class PeriodeController extends Controller
         return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_EDIT);
     }
 
-    public function open($id)
-    {
-        $this->service->open(SecurityHelper::decodeOrFail($id));
-
-        return ResponseHelper::successResponse('Periode berhasil dibuka');
-    }
-
-    public function close($id)
-    {
-        $this->service->close(SecurityHelper::decodeOrFail($id));
-
-        return ResponseHelper::successResponse('Periode berhasil ditutup');
-    }
-
     public function destroy($id)
     {
         $this->service->delete(SecurityHelper::decodeOrFail($id));

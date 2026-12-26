@@ -30,11 +30,12 @@ class PeriodeTest extends TestCase
     {
         parent::setUp();
         $this->seedRbac();
+        $this->travelTo('2026-12-26 10:00:00');
     }
 
-    private function url(Periode $periode, string $action = ''): string
+    private function url(Periode $periode): string
     {
-        return '/u/periode/' . SecurityHelper::encode($periode->id) . $action;
+        return '/u/periode/' . SecurityHelper::encode($periode->id);
     }
 
     public function test_access_follows_permission_and_guard(): void
@@ -45,8 +46,7 @@ class PeriodeTest extends TestCase
         $this->get('/u/periode')->assertForbidden();
         $this->ajax()->get('/u/periode/defaults')->assertForbidden();
         $this->ajax()->post('/u/periode', self::DATA)->assertForbidden();
-        $this->ajax()->put($this->url($periode, '/open'))->assertForbidden();
-        $this->ajax()->put($this->url($periode, '/close'))->assertForbidden();
+        $this->ajax()->put($this->url($periode), self::DATA)->assertForbidden();
         $this->ajax()->delete($this->url($periode))->assertForbidden();
         $this->ajax()->post('/datatable/zakat-fitrah/periode')->assertForbidden();
 
@@ -66,10 +66,9 @@ class PeriodeTest extends TestCase
     {
         $this->actingAs($this->makeUser('Admin UPZ'));
 
-        // Status dari request diabaikan: periode baru selalu draf.
-        $this->ajax()->post('/u/periode', self::DATA + ['status' => 'open'])->assertOk();
+        $this->ajax()->post('/u/periode', self::DATA)->assertOk();
         $periode = Periode::firstOrFail();
-        $this->assertSame(Periode::STATUS_DRAFT, $periode->status);
+        $this->assertSame(Periode::STATUS_UPCOMING, $periode->status);
         $this->assertDatabaseHas('log_aktivitas', ['action' => 'INSERT', 'description' => 'Created period Ramadan 1448 H / 2027']);
 
         $this->ajax()->get($this->url($periode))->assertOk()
@@ -116,7 +115,7 @@ class PeriodeTest extends TestCase
         $this->ajax()->post('/u/periode', self::DATA)->assertOk();
         $periode = Periode::firstOrFail();
         [$premium, $medium] = $periode->ketentuan->all();
-        $other = Periode::factory()->create(['tahun_hijriah' => 1449]);
+        $other = Periode::factory()->open()->create(['tahun_hijriah' => 1449]);
         $foreign = $other->ketentuan()->create(['name' => 'Milik periode lain', 'harga_per_kg' => 1000]);
 
         // Premium diubah, medium dihapus; id milik periode lain tidak boleh ikut berubah.
@@ -136,42 +135,63 @@ class PeriodeTest extends TestCase
         $this->assertSame(20000, $log->data['old']['ketentuan'][0]['harga_per_kg']);
     }
 
-    public function test_only_one_periode_can_be_open(): void
+    public function test_status_follows_dates(): void
     {
-        $first = Periode::factory()->create();
-        $second = Periode::factory()->create();
-        $this->actingAs($this->makeUser('Admin UPZ'));
+        $periode = Periode::factory()->create(['tanggal_buka' => '2027-02-08', 'tanggal_tutup' => '2027-03-12']);
 
-        $this->ajax()->put($this->url($first, '/close'))->assertStatus(409);
-        $this->ajax()->put($this->url($first, '/open'))->assertOk();
-        $this->ajax()->put($this->url($first, '/open'))->assertStatus(409);
-        $this->ajax()->put($this->url($second, '/open'))->assertStatus(409);
-        $this->assertSame(Periode::STATUS_DRAFT, $second->fresh()->status);
-
-        $this->ajax()->put($this->url($first, '/close'))->assertOk();
-        $this->ajax()->put($this->url($second, '/open'))->assertOk();
-        $this->assertSame(Periode::STATUS_CLOSED, $first->fresh()->status);
-        $this->assertDatabaseHas('log_aktivitas', ['action' => 'UPDATE', 'description' => 'Closed period ' . $first->name]);
-
-        // Buka kembali juga tunduk pada aturan yang sama.
-        $this->ajax()->put($this->url($first, '/open'))->assertStatus(409);
-        $this->ajax()->put($this->url($second, '/close'))->assertOk();
-        $this->ajax()->put($this->url($first, '/open'))->assertOk();
+        foreach ([
+            '2027-02-07 23:59:59' => Periode::STATUS_UPCOMING,
+            '2027-02-08 00:00:00' => Periode::STATUS_OPEN,
+            '2027-03-12 23:59:59' => Periode::STATUS_OPEN,
+            '2027-03-13 00:00:00' => Periode::STATUS_CLOSED,
+        ] as $now => $status) {
+            $this->travelTo($now);
+            $this->assertSame($status, $periode->status, $now);
+            foreach (array_keys(Periode::STATUSES) as $filter) {
+                $this->assertSame($filter === $status ? 1 : 0, Periode::withStatus($filter)->count(), "$now $filter");
+            }
+        }
     }
 
-    public function test_closed_periode_is_locked_and_only_draft_can_be_deleted(): void
+    public function test_dates_cannot_overlap_another_periode(): void
+    {
+        $this->actingAs($this->makeUser('Admin UPZ'));
+        $this->ajax()->post('/u/periode', self::DATA)->assertOk();
+        $periode = Periode::firstOrFail();
+
+        // Tanggal tutup periode lama = tanggal buka periode baru: tetap bertumpuk.
+        $next = ['tahun_hijriah' => '1449', 'tanggal_buka' => '2027-03-12', 'tanggal_tutup' => '2027-04-01'] + self::DATA;
+        $this->ajax()->post('/u/periode', $next)->assertStatus(422)
+            ->assertJsonValidationErrors(['tanggal_buka' => 'bertumpuk dengan periode Ramadan 1448 H / 2027']);
+        $this->ajax()->post('/u/periode', ['tanggal_buka' => '2027-03-13'] + $next)->assertOk();
+
+        // Tidak bertumpuk dengan dirinya sendiri; periode terhapus diabaikan.
+        $this->ajax()->put($this->url($periode), self::DATA)->assertOk();
+        $this->ajax()->delete($this->url($periode))->assertOk();
+        $this->ajax()->post('/u/periode', self::DATA)->assertOk();
+    }
+
+    public function test_closed_periode_is_locked_until_extended_and_only_upcoming_can_be_deleted(): void
     {
         $open = Periode::factory()->open()->create();
         $closed = Periode::factory()->closed()->create();
         $this->actingAs($this->makeUser('Admin UPZ'));
+        $data = fn(Periode $periode, array $changes = []) => $changes + [
+            'tahun_hijriah' => $periode->tahun_hijriah,
+            'tanggal_buka' => $periode->tanggal_buka->format('Y-m-d'),
+            'tanggal_tutup' => $periode->tanggal_tutup->format('Y-m-d'),
+        ] + self::DATA;
 
-        $this->ajax()->put($this->url($closed), self::DATA)->assertStatus(409);
-        $this->assertSame($closed->tahun_hijriah, $closed->fresh()->tahun_hijriah);
-        $this->ajax()->put($this->url($open), ['tahun_hijriah' => $open->tahun_hijriah] + self::DATA)->assertOk();
-
+        $this->ajax()->put($this->url($closed), $data($closed, ['takaran_beras' => '3']))->assertStatus(409);
+        $this->assertSame(2.5, $closed->fresh()->takaran_beras);
         $this->ajax()->delete($this->url($open))->assertStatus(409);
         $this->ajax()->delete($this->url($closed))->assertStatus(409);
-        $this->assertSame(2, Periode::count());
+
+        // Tutup lebih awal, lalu buka kembali dengan memperpanjang tanggal tutup.
+        $this->ajax()->put($this->url($open), $data($open, ['tanggal_tutup' => today()->subDay()->format('Y-m-d')]))->assertOk();
+        $this->assertSame(Periode::STATUS_CLOSED, $open->fresh()->status);
+        $this->ajax()->put($this->url($open), $data($open, ['tanggal_tutup' => today()->format('Y-m-d')]))->assertOk();
+        $this->assertSame(Periode::STATUS_OPEN, $open->fresh()->status);
     }
 
     public function test_defaults_continue_the_latest_periode(): void
@@ -219,8 +239,8 @@ class PeriodeTest extends TestCase
 
     public function test_datatable(): void
     {
-        $draft = Periode::factory()->create(['tahun_hijriah' => 1449]);
-        $draft->ketentuan()->create(['name' => '<b>Premium</b>', 'harga_per_kg' => 18000]);
+        $upcoming = Periode::factory()->create(['tahun_hijriah' => 1449, 'tanggal_buka' => '2027-02-08', 'tanggal_tutup' => '2027-03-12']);
+        $upcoming->ketentuan()->create(['name' => '<b>Premium</b>', 'harga_per_kg' => 18000]);
         Periode::factory()->open()->create(['tahun_hijriah' => 1448]);
         Periode::factory()->closed()->create(['tahun_hijriah' => 1447]);
         $this->actingAs($this->makeUser('Admin UPZ'));
@@ -231,21 +251,27 @@ class PeriodeTest extends TestCase
         $rows = $table();
         $this->assertSame([1449, 1448, 1447], array_column($rows, 'tahun_hijriah'));
         $this->assertSame('Ramadan 1449 H / 2028', $rows[0]['name']);
-        $this->assertSame((string) $draft->id, SecurityHelper::decode($rows[0]['id']));
+        $this->assertSame((string) $upcoming->id, SecurityHelper::decode($rows[0]['id']));
         $this->assertSame('08 Februari 2027', $rows[0]['tanggal_buka']);
-        $this->assertSame('2,5 kg', $rows[0]['takaran_beras']);
+        $this->assertStringContainsString('2,5 kg/jiwa', $rows[0]['ketentuan_list']);
+        $this->assertStringContainsString('1 ketentuan', $rows[0]['ketentuan_list']);
+        $this->assertStringContainsString('<summary>', $rows[0]['ketentuan_list']);
         $this->assertStringContainsString('&lt;b&gt;Premium&lt;/b&gt;', $rows[0]['ketentuan_list']);
         $this->assertStringContainsString('Rp 45.000/jiwa', $rows[0]['ketentuan_list']);
         $this->assertStringContainsString('Rp 18.000/kg', $rows[0]['ketentuan_list']);
         $this->assertArrayNotHasKey('ketentuan', $rows[0]);
 
         $this->assertStringContainsString('delete-data', $rows[0]['dropdown_item']);
-        $this->assertStringContainsString('close-periode', $rows[1]['dropdown_item']);
+        $this->assertSame(['upcoming', 'open', 'closed'], array_column($rows, 'status'));
         $this->assertStringNotContainsString('delete-data', $rows[1]['dropdown_item']);
-        $this->assertStringContainsString('open-periode', $rows[2]['dropdown_item']);
-        $this->assertStringNotContainsString('edit-data', $rows[2]['dropdown_item']);
+        $this->assertStringContainsString('edit-data', $rows[2]['dropdown_item']);
+        $this->assertStringNotContainsString('delete-data', $rows[2]['dropdown_item']);
 
         $this->assertSame([1448], array_column($table(['status' => 'open']), 'tahun_hijriah'));
+        $this->assertSame(['closed', 'open', 'upcoming'], array_column($table([
+            'order' => [['column' => 0, 'dir' => 'asc']],
+            'columns' => [['data' => 'status', 'name' => '', 'searchable' => 'false', 'orderable' => 'true', 'search' => ['value' => '']]],
+        ]), 'status'));
         $this->assertSame([1447], array_column($table([
             'search' => ['value' => '1447'],
             'columns' => [['data' => 'tahun_hijriah', 'name' => '', 'searchable' => 'true', 'orderable' => 'true', 'search' => ['value' => '']]],

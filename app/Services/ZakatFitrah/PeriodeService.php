@@ -13,7 +13,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
-/** Periode zakat fitrah. Alur status: draf → dibuka → ditutup (bisa dibuka kembali untuk koreksi). */
+/** Periode zakat fitrah. Status (belum dibuka / dibuka / ditutup) otomatis dari tanggal buka & tutup. */
 class PeriodeService
 {
     const DEFAULT_RICE_PER_PERSON = 2.5;
@@ -90,17 +90,19 @@ class PeriodeService
         });
     }
 
-    /** Periode yang ditutup terkunci: nilainya menjadi acuan laporan yang sudah selesai. */
+    /** Periode yang ditutup terkunci (acuan laporan yang sudah selesai), kecuali tanggalnya diubah sehingga tidak lagi ditutup. */
     public function update($id, array $data): Periode
     {
         return DB::transaction(function () use ($id, $data) {
             $periode = Periode::lockForUpdate()->findOrFail($id);
-            if ($periode->status === Periode::STATUS_CLOSED) {
-                throw new AppException('Periode sudah ditutup, tidak bisa diedit. Buka kembali periodenya dulu.', 409);
+            $old = $this->logData($periode);
+            $wasClosed = $periode->status === Periode::STATUS_CLOSED;
+            $periode->fill(Arr::except($data, 'ketentuan'));
+            if ($wasClosed && $periode->status === Periode::STATUS_CLOSED) {
+                throw new AppException('Periode sudah ditutup. Perpanjang tanggal tutup input untuk membukanya kembali.', 409);
             }
 
-            $old = $this->logData($periode);
-            $periode->update(Arr::except($data, 'ketentuan'));
+            $periode->save();
             $this->syncKetentuan($periode, $data['ketentuan']);
             LogHelper::update('Updated period ' . $periode->name, $old, $this->logData($periode), $periode->id);
 
@@ -108,50 +110,13 @@ class PeriodeService
         });
     }
 
-    /** Hanya satu periode boleh dibuka pada satu waktu. */
-    public function open($id): void
-    {
-        DB::transaction(function () use ($id) {
-            // Kunci semua periode agar dua permintaan bersamaan tidak membuka dua periode.
-            $semuaPeriode = Periode::orderBy('id')->lockForUpdate()->get();
-            $periode = $semuaPeriode->find($id) ?? Periode::findOrFail($id);
-            if ($periode->status === Periode::STATUS_OPEN) {
-                throw new AppException('Periode sudah dibuka.', 409);
-            }
-            if ($other = $semuaPeriode->firstWhere('status', Periode::STATUS_OPEN)) {
-                throw new AppException("Periode {$other->name} masih dibuka. Tutup periode itu dulu.", 409);
-            }
-
-            $this->changeStatus($periode, Periode::STATUS_OPEN, 'Opened');
-        });
-    }
-
-    public function close($id): void
-    {
-        DB::transaction(function () use ($id) {
-            $periode = Periode::lockForUpdate()->findOrFail($id);
-            if ($periode->status !== Periode::STATUS_OPEN) {
-                throw new AppException('Hanya periode yang sedang dibuka yang bisa ditutup.', 409);
-            }
-
-            $this->changeStatus($periode, Periode::STATUS_CLOSED, 'Closed');
-        });
-    }
-
-    private function changeStatus(Periode $periode, string $status, string $verb): void
-    {
-        $old = $periode->attributesToArray();
-        $periode->forceFill(['status' => $status])->save();
-        LogHelper::update("$verb period " . $periode->name, $old, $periode);
-    }
-
-    /** Periode yang pernah dibuka bisa sudah dipakai masjid, jadi hanya draf yang boleh dihapus. */
+    /** Periode yang pernah dibuka bisa sudah dipakai masjid, jadi hanya yang belum dibuka yang boleh dihapus. */
     public function delete($id): void
     {
         DB::transaction(function () use ($id) {
             $periode = Periode::lockForUpdate()->findOrFail($id);
-            if ($periode->status !== Periode::STATUS_DRAFT) {
-                throw new AppException('Hanya periode berstatus draf yang bisa dihapus.', 409);
+            if ($periode->status !== Periode::STATUS_UPCOMING) {
+                throw new AppException('Hanya periode yang belum dibuka yang bisa dihapus.', 409);
             }
 
             $old = $this->logData($periode);
@@ -163,14 +128,14 @@ class PeriodeService
     public function datatable(Request $request)
     {
         $query = Periode::query()
-            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'status')
+            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras')
             ->with('ketentuan');
 
         if (empty($request->input('order'))) {
             $query->orderByDesc('tahun_hijriah');
         }
         if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+            $query->withStatus($request->input('status'));
         }
 
         $auth = auth()->user();
@@ -180,28 +145,19 @@ class PeriodeService
         return DataTables::eloquent($query)
             ->editColumn('id', fn($row) => SecurityHelper::encode($row->id))
             ->addColumn('name', fn($row) => $row->name)
+            ->addColumn('status', fn($row) => $row->status)
+            // Rentang tanggal antar periode tidak bertumpuk, jadi urutan tanggal = urutan status.
+            ->orderColumn('status', 'tanggal_buka $1')
             ->editColumn('tanggal_buka', fn($row) => FunctionHelper::dateFormatter($row->tanggal_buka))
             ->editColumn('tanggal_tutup', fn($row) => FunctionHelper::dateFormatter($row->tanggal_tutup))
-            ->editColumn('takaran_beras', fn($row) => FunctionHelper::numberFormatter($row->takaran_beras) . ' kg')
-            ->addColumn('ketentuan_list', fn($row) => $row->ketentuan->map(fn($ketentuan) => '<div>' . e($ketentuan->name)
-                . ' <span class="fw-semibold">' . FunctionHelper::moneyFormatter($row->pricePerPerson($ketentuan)) . '/jiwa</span>'
-                . ' <span class="text-muted small">(' . FunctionHelper::moneyFormatter($ketentuan->harga_per_kg) . '/kg)</span>'
-                . ($ketentuan->description ? '<div class="text-muted small text-wrap">' . e($ketentuan->description) . '</div>' : '')
-                . '</div>')->join(''))
+            ->addColumn('ketentuan_list', fn($row) => $this->ketentuanList($row))
             ->removeColumn('ketentuan')
             ->addColumn('dropdown_item', function ($row) use ($canEdit, $canDelete) {
                 $html = '';
                 if ($canEdit) {
-                    $html .= match ($row->status) {
-                        Periode::STATUS_OPEN => FunctionHelper::renderDropdownMenuItem('close-periode', '<i class="ph-duotone ph-lock"></i>Tutup Periode'),
-                        Periode::STATUS_CLOSED => FunctionHelper::renderDropdownMenuItem('open-periode', '<i class="ph-duotone ph-lock-open"></i>Buka Kembali'),
-                        default => FunctionHelper::renderDropdownMenuItem('open-periode', '<i class="ph-duotone ph-lock-open"></i>Buka Periode'),
-                    };
-                    if ($row->status !== Periode::STATUS_CLOSED) {
-                        $html .= FunctionHelper::renderDropdownMenuItem('edit-data');
-                    }
+                    $html .= FunctionHelper::renderDropdownMenuItem('edit-data');
                 }
-                if ($canDelete && $row->status === Periode::STATUS_DRAFT) {
+                if ($canDelete && $row->status === Periode::STATUS_UPCOMING) {
                     $html .= FunctionHelper::renderDropdownMenuItem('delete-data');
                 }
 
@@ -211,5 +167,25 @@ class PeriodeService
             ->addIndexColumn()
             ->rawColumns(['ketentuan_list', 'dropdown_item'])
             ->make(true);
+    }
+
+    /** Isi kolom ketentuan: takaran beras, jumlah ketentuan, dan tombol Detail yang membuka daftarnya (gaya .ketentuan-detail & .ketentuan-list di app.css). */
+    private function ketentuanList(Periode $periode): string
+    {
+        $summary = '<div>' . FunctionHelper::numberFormatter($periode->takaran_beras) . ' kg/jiwa'
+            . ' <span class="text-muted">· ' . $periode->ketentuan->count() . ' ketentuan</span></div>';
+        if ($periode->ketentuan->isEmpty()) {
+            return $summary;
+        }
+
+        return $summary
+            . '<details class="ketentuan-detail"><summary><i class="ph ph-caret-down"></i>Detail</summary>'
+            . '<div class="ketentuan-list">' . $periode->ketentuan->map(fn($ketentuan) => '<div class="ketentuan-list-item">'
+            . '<div class="ketentuan-list-info"><div class="fw-semibold">' . e($ketentuan->name) . '</div>'
+            . ($ketentuan->description ? '<div class="text-muted small">' . e($ketentuan->description) . '</div>' : '')
+            . '</div>'
+            . '<div class="ketentuan-list-price"><div class="fw-semibold">' . FunctionHelper::moneyFormatter($periode->pricePerPerson($ketentuan)) . '/jiwa</div>'
+            . '<div class="text-muted small">' . FunctionHelper::moneyFormatter($ketentuan->harga_per_kg) . '/kg</div></div>'
+            . '</div>')->join('') . '</div></details>';
     }
 }

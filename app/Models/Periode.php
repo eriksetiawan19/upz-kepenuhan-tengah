@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Database\Factories\PeriodeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Periode zakat fitrah (satu Ramadan). `status` hanya diubah lewat PeriodeService::open() / close(). */
+/** Periode zakat fitrah (satu Ramadan). `status` tidak disimpan: dihitung dari tanggal hari ini. */
 #[Fillable(['tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras'])]
 class Periode extends Model
 {
@@ -19,18 +21,16 @@ class Periode extends Model
 
     protected $table = 'periode';
 
-    const STATUS_DRAFT = 'draft';
+    const STATUS_UPCOMING = 'upcoming';
     const STATUS_OPEN = 'open';
     const STATUS_CLOSED = 'closed';
 
     /** Status [nilai => label], untuk opsi select/filter. */
     const STATUSES = [
-        self::STATUS_DRAFT => 'Draf',
+        self::STATUS_UPCOMING => 'Belum Dibuka',
         self::STATUS_OPEN => 'Dibuka',
         self::STATUS_CLOSED => 'Ditutup',
     ];
-
-    protected $attributes = ['status' => self::STATUS_DRAFT];
 
     protected function casts(): array
     {
@@ -52,6 +52,28 @@ class Periode extends Model
     public function pricePerPerson(KetentuanZakat $ketentuan): int
     {
         return (int) round($ketentuan->harga_per_kg * round($this->takaran_beras * 100) / 100);
+    }
+
+    /** Status hari ini: dibuka sejak tanggal buka sampai dengan tanggal tutup (keduanya termasuk). */
+    protected function status(): Attribute
+    {
+        return Attribute::get(fn() => match (true) {
+            today()->lt($this->tanggal_buka) => self::STATUS_UPCOMING,
+            today()->gt($this->tanggal_tutup) => self::STATUS_CLOSED,
+            default => self::STATUS_OPEN,
+        })->withoutObjectCaching();
+    }
+
+    /** Filter status, aturannya sama dengan atribut `status`. */
+    #[Scope]
+    protected function withStatus(Builder $query, string $status): void
+    {
+        match ($status) {
+            self::STATUS_UPCOMING => $query->whereDate('tanggal_buka', '>', today()),
+            self::STATUS_OPEN => $query->whereDate('tanggal_buka', '<=', today())->whereDate('tanggal_tutup', '>=', today()),
+            self::STATUS_CLOSED => $query->whereDate('tanggal_tutup', '<', today()),
+            default => $query->whereRaw('1 = 0'),
+        };
     }
 
     /** Nama periode dibentuk dari tahun Hijriah, mis. "Ramadan 1448 H / 2027". */

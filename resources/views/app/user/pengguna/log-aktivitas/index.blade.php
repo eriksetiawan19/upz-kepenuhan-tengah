@@ -2,7 +2,7 @@
     <div class="card">
         <div class="card-body">
             <div class="mb-4">
-                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
@@ -21,7 +21,7 @@
                 @endcan
             </div>
         </div>
-        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="datatable">
+        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_log_aktivitas">
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
@@ -89,7 +89,7 @@
                 return { start: fmt(dates[0]), end: fmt(dates[1] || dates[0]) };
             }
 
-            initAjaxDataTable('#datatable', {
+            initAjaxDataTable('#tabel_log_aktivitas', {
                 ajax: {
                     url: '{{ route(FunctionHelper::routeDatatable($routePrefix)) }}',
                     data: function(d) {
@@ -153,7 +153,7 @@
             });
 
             $('#filter_date, #filter_action, #filter_user').on('change', function() {
-                reloadAjaxDataTable('#datatable', true);
+                reloadAjaxDataTable('#tabel_log_aktivitas', true);
             });
 
             $(document).on('click', '.show-detail', function() {

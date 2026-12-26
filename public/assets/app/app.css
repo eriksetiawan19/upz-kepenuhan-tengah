@@ -369,6 +369,41 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
   }
 }
 
+/* Kolom ketentuan zakat di tabel periode: tombol Detail (<details>) membuka daftar; nama & keterangan di kiri, harga rata kanan. */
+.ketentuan-detail > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  color: var(--bs-primary);
+  font-size: .8125rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.ketentuan-detail > summary::-webkit-details-marker { display: none; }
+.ketentuan-detail > summary > i { transition: transform var(--app-transition); }
+.ketentuan-detail[open] > summary > i { transform: rotate(180deg); }
+.ketentuan-list {
+  width: 20rem;
+  max-width: 100%;
+  margin-top: .5rem;
+  padding: .75rem .875rem;
+  border-radius: var(--app-radius);
+  background: color-mix(in srgb, var(--app-text-muted) 8%, transparent);
+}
+.ketentuan-list-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: .5rem 0;
+}
+.ketentuan-list-item:first-child { padding-top: 0; }
+.ketentuan-list-item:last-child { padding-bottom: 0; }
+.ketentuan-list-item + .ketentuan-list-item { border-top: 1px dashed var(--app-border); }
+.ketentuan-list-info { flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.ketentuan-list-price { flex: 0 0 auto; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* Peta Leaflet (map.js). isolation: z-index internal Leaflet (s.d. 1000) tidak menutupi header/dropdown. */
 .app-map {
   height: 260px;

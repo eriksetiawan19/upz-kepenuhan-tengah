@@ -6,7 +6,7 @@
                 @can("$permission.create")
                     <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Periode</button>
                 @endcan
-                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
@@ -17,14 +17,13 @@
                 </div>
             </div>
         </div>
-        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="datatable">
+        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_periode">
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
                     <th>Periode</th>
                     <th>Buka Input</th>
                     <th>Tutup Input</th>
-                    <th>Takaran Beras</th>
                     <th>Ketentuan Zakat</th>
                     <th>Status</th>
                     <th class="text-end">Aksi</th>
@@ -47,7 +46,7 @@
                         <x-form-date name="tanggal_buka" label="Tanggal Buka Input" required />
                     </div>
                     <div class="col-md-6 col-xl-12">
-                        <x-form-date name="tanggal_tutup" label="Tanggal Tutup Input" required />
+                        <x-form-date name="tanggal_tutup" label="Tanggal Tutup Input" help="Periode dibuka dan ditutup otomatis sesuai tanggal ini." required />
                     </div>
                 </div>
             </div>
@@ -95,12 +94,12 @@
         <script>
             var periodeStatuses = @json(Periode::STATUSES);
             var periodeStatusVariants = {
-                draft: 'warning',
+                upcoming: 'warning',
                 open: 'success',
                 closed: 'danger'
             };
 
-            initAjaxDataTable('#datatable', {
+            initAjaxDataTable('#tabel_periode', {
                 ajax: {
                     url: '{{ route(FunctionHelper::routeDatatable($routePrefix)) }}',
                     data: function(d) {
@@ -129,9 +128,6 @@
                     data: 'tanggal_tutup',
                     searchable: false
                 }, {
-                    data: 'takaran_beras',
-                    searchable: false
-                }, {
                     data: 'ketentuan_list',
                     orderable: false,
                     searchable: false
@@ -153,7 +149,7 @@
             });
 
             $('#filter_status').on('change', function() {
-                reloadAjaxDataTable('#datatable', true);
+                reloadAjaxDataTable('#tabel_periode', true);
             });
 
             function fillPeriodeForm(data) {
@@ -213,17 +209,6 @@
                 toggleRemoveKetentuan();
             });
 
-            function changePeriodeStatus(urlPattern, id, confirm) {
-                ajaxPostData({
-                    url: urlPattern.replace(':id', id),
-                    method: 'PUT',
-                    confirm: confirm,
-                    onSuccess: function() {
-                        reloadAjaxDataTable('#datatable');
-                    }
-                });
-            }
-
             initSimpleModalCrud({
                 btnAdd: '#btn_add',
                 formModal: '#modal_form',
@@ -248,28 +233,8 @@
                     setDateValue('#tanggal_tutup', data.tanggal_tutup);
                 },
                 onSuccessProcess: function() {
-                    reloadAjaxDataTable('#datatable');
+                    reloadAjaxDataTable('#tabel_periode');
                 },
-                customActions: [{
-                    selector: '.open-periode',
-                    handler: function(el, id) {
-                        changePeriodeStatus('{{ route("$routePrefix.open", ':id') }}', id, {
-                            title: 'Buka periode?',
-                            text: 'Hanya satu periode yang bisa dibuka pada satu waktu.',
-                            confirmText: 'Ya, buka'
-                        });
-                    }
-                }, {
-                    selector: '.close-periode',
-                    handler: function(el, id) {
-                        changePeriodeStatus('{{ route("$routePrefix.close", ':id') }}', id, {
-                            title: 'Tutup periode?',
-                            text: 'Periode yang ditutup tidak bisa diedit, kecuali dibuka kembali.',
-                            confirmText: 'Ya, tutup',
-                            danger: true
-                        });
-                    }
-                }],
             });
         </script>
     @endpush

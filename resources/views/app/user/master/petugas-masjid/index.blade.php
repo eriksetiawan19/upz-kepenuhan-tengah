@@ -5,7 +5,7 @@
                 @can("$permission.create")
                     <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Petugas</button>
                 @endcan
-                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
@@ -19,7 +19,7 @@
                 </div>
             </div>
         </div>
-        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="datatable">
+        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_petugas_masjid">
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
@@ -61,7 +61,7 @@
             // Filter dari ?masjid=; dipakai sampai opsi select2 selesai dimuat (lalu diganti nilai #filter_masjid).
             var initialMasjid = @json($filterMasjid);
 
-            initAjaxDataTable('#datatable', {
+            initAjaxDataTable('#tabel_petugas_masjid', {
                 ajax: {
                     url: '{{ route(FunctionHelper::routeDatatable($routePrefix)) }}',
                     data: function(d) {
@@ -121,7 +121,7 @@
 
             $('#filter_masjid, #filter_status').on('change', function() {
                 if (this.id === 'filter_masjid') initialMasjid = null;
-                reloadAjaxDataTable('#datatable', true);
+                reloadAjaxDataTable('#tabel_petugas_masjid', true);
             });
 
             initSimpleModalCrud({
@@ -150,12 +150,12 @@
                     $('#is_active').prop('checked', !!data.is_active);
                 },
                 onSuccessProcess: function() {
-                    reloadAjaxDataTable('#datatable');
+                    reloadAjaxDataTable('#tabel_petugas_masjid');
                 },
                 customActions: [{
                     selector: '.reset-password',
                     handler: function(el, id) {
-                        var row = $('#datatable').DataTable().row($(el).closest('tr')).data();
+                        var row = $('#tabel_petugas_masjid').DataTable().row($(el).closest('tr')).data();
                         resetFormById('#form_reset');
                         // Nama dari datatable sudah di-escape server (mis. Nu&#039;man).
                         $('#reset_petugas_name').text(row ? $('<textarea>').html(row.name).text() : '');

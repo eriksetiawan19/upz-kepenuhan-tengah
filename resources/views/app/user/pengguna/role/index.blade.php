@@ -5,7 +5,7 @@
                 @can("$permission.create")
                     <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Role</button>
                 @endcan
-                <button class="btn btn-light btn-sm" id="datatable_columns">Kolom</button>
+                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
             </div>
             <div class="row g-3 align-items-center">
                 <div class="col-lg-3">
@@ -13,7 +13,7 @@
                 </div>
             </div>
         </div>
-        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="datatable">
+        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_role">
             <thead>
                 <tr>
                     <th style="width: 3rem">No</th>
@@ -37,7 +37,7 @@
     @endpush
     @push('script')
         <script>
-            initAjaxDataTable('#datatable', {
+            initAjaxDataTable('#tabel_role', {
                 ajax: {
                     url: '{{ route(FunctionHelper::routeDatatable($routePrefix)) }}'
                 },
@@ -86,7 +86,7 @@
                     $('#name').val(data.name);
                 },
                 onSuccessProcess: function() {
-                    reloadAjaxDataTable('#datatable');
+                    reloadAjaxDataTable('#tabel_role');
                 },
             });
         </script>
