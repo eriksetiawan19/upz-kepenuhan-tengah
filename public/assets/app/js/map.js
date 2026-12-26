@@ -4,7 +4,7 @@
  *
  *  createAppMap(el)               — peta dasar; titik tengah dari data-lat / data-lng / data-zoom elemen
  *  setMapPickerValue(el, lat, lng) — isi x-form-map dari JS (mis. modal edit)
- *  initMosqueMap(el, points)      — peta sebaran masjid
+ *  initMasjidMap(el, points)      — peta sebaran masjid
  */
 function createAppMap(el) {
   var map = L.map(el, { scrollWheelZoom: false }).setView([Number(el.dataset.lat), Number(el.dataset.lng)], Number(el.dataset.zoom));
@@ -87,15 +87,15 @@ function initMapPicker(el) {
   mapPickerSync(el, true);
 }
 
-/* Peta sebaran masjid. points: [{name, address, rt_rw, chairman_name, staff_count, is_active, latitude, longitude}] */
-function initMosqueMap(selector, points) {
+/* Peta sebaran masjid. points: [{name, alamat, rt_rw, ketua_takmir, petugas_count, is_active, latitude, longitude}] */
+function initMasjidMap(selector, points) {
   var map = createAppMap($(selector)[0]);
   var markers = points.map(function (point) {
     var $popup = $('<div>').append($('<strong>').text(point.name));
     [
-      [point.address, point.rt_rw ? 'RT/RW ' + point.rt_rw : null].filter(Boolean).join(', '),
-      point.chairman_name ? 'Ketua takmir: ' + point.chairman_name : '',
-      point.staff_count + ' petugas',
+      [point.alamat, point.rt_rw ? 'RT/RW ' + point.rt_rw : null].filter(Boolean).join(', '),
+      point.ketua_takmir ? 'Ketua takmir: ' + point.ketua_takmir : '',
+      point.petugas_count + ' petugas',
       point.is_active ? '' : 'Masjid nonaktif'
     ].filter(Boolean).forEach(function (line) { $popup.append($('<div>').text(line)); });
 

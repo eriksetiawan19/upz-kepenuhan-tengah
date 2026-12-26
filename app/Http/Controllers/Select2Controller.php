@@ -6,7 +6,7 @@ use App\Helpers\ConstantsHelper;
 use App\Helpers\FunctionHelper;
 use App\Helpers\ResponseHelper;
 use App\Helpers\SecurityHelper;
-use App\Models\Mosque;
+use App\Models\Masjid;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -48,9 +48,9 @@ class Select2Controller extends Controller
         return $this->paginate($request, $query, ['name', 'username']);
     }
 
-    public function mosque(Request $request)
+    public function masjid(Request $request)
     {
-        return $this->paginate($request, Mosque::query()->select('id', 'name as text')->orderBy('name'), 'name');
+        return $this->paginate($request, Masjid::query()->select('id', 'name as text')->orderBy('name'), 'name');
     }
 
     /** $text: pembentuk teks opsi dari baris; default kolom `text`. */

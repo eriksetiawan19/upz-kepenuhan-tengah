@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Helpers\ConstantsHelper;
 use App\Helpers\SecurityHelper;
-use App\Models\ActivityLog;
+use App\Models\LogAktivitas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -25,7 +25,7 @@ class RbacTest extends TestCase
         $this->actingAs($this->makeUser('Operator'))->get('/u/dashboard')
             ->assertOk()
             ->assertSee('"page":"dashboard"', false)
-            ->assertSee('"page":"activity_log"', false)
+            ->assertSee('"page":"log_aktivitas"', false)
             ->assertDontSee('"page":"user"', false)
             ->assertDontSee('"page":"role"', false);
 
@@ -40,7 +40,7 @@ class RbacTest extends TestCase
 
         $this->get('/u/user')->assertForbidden();
         $this->get('/u/role')->assertForbidden();
-        $this->ajax()->post('/datatable/user-management/user')->assertForbidden();
+        $this->ajax()->post('/datatable/pengguna/user')->assertForbidden();
         $this->ajax()->post('/u/role', ['name' => 'X'])->assertForbidden()->assertJsonPath('status', 'error');
     }
 
@@ -50,8 +50,8 @@ class RbacTest extends TestCase
 
         $this->get('/u/user')->assertOk();
         $this->get('/u/role')->assertOk();
-        $this->get('/u/activity-log')->assertOk();
-        $this->get('/u/profile')->assertOk();
+        $this->get('/u/log-aktivitas')->assertOk();
+        $this->get('/u/profil')->assertOk();
     }
 
     public function test_role_crud(): void
@@ -71,7 +71,7 @@ class RbacTest extends TestCase
         $this->ajax()->delete("/u/role/$id")->assertOk();
         $this->assertDatabaseMissing('roles', ['id' => $role->id]);
 
-        $this->assertSame(3, ActivityLog::whereIn('action', ['INSERT', 'UPDATE', 'DELETE'])->count());
+        $this->assertSame(3, LogAktivitas::whereIn('action', ['INSERT', 'UPDATE', 'DELETE'])->count());
     }
 
     public function test_role_in_use_cannot_be_deleted(): void
@@ -90,7 +90,7 @@ class RbacTest extends TestCase
 
         $this->ajax()->put("/u/role/$rootId", ['name' => 'Hacked'])->assertNotFound();
 
-        $json = $this->ajax()->post('/datatable/user-management/role', $this->dPayload(['draw' => 1, 'start' => 0, 'length' => 10]))->assertOk()->json();
+        $json = $this->ajax()->post('/datatable/pengguna/role', $this->dPayload(['draw' => 1, 'start' => 0, 'length' => 10]))->assertOk()->json();
         $this->assertNotContains(ConstantsHelper::ROLE_ROOT, array_column($json['data'], 'name'));
     }
 
@@ -111,7 +111,7 @@ class RbacTest extends TestCase
 
         $this->get("/u/role/$id/permission")->assertOk()->assertSee('user.view');
 
-        $this->ajax()->put("/u/role/$id/permission", ['permissions' => ['user.view', 'activity_log.view']])->assertOk();
+        $this->ajax()->put("/u/role/$id/permission", ['permissions' => ['user.view', 'log_aktivitas.view']])->assertOk();
         $this->assertTrue($operator->fresh()->can('user.view'));
 
         $this->ajax()->put("/u/role/$id/permission", ['permissions' => ['tidak.ada']])->assertStatus(422);
@@ -153,7 +153,7 @@ class RbacTest extends TestCase
         $this->ajax()->delete("/u/user/$id")->assertOk();
         $this->assertSoftDeleted('users', ['id' => $user->id]);
 
-        $log = ActivityLog::where('description', 'like', 'Reset password%')->firstOrFail();
+        $log = LogAktivitas::where('description', 'like', 'Reset password%')->firstOrFail();
         $this->assertStringNotContainsString('newpass123', json_encode($log->data));
     }
 
@@ -188,7 +188,7 @@ class RbacTest extends TestCase
         $this->actingAs($this->makeUser('Admin UPZ'));
         $this->makeUser('Operator', ['name' => 'Unique Bob']);
 
-        $json = $this->ajax()->post('/datatable/user-management/user', $this->dPayload([
+        $json = $this->ajax()->post('/datatable/pengguna/user', $this->dPayload([
             'draw' => 1, 'start' => 0, 'length' => 10,
             'columns' => [['data' => 'name', 'name' => 'users.name', 'searchable' => 'true', 'orderable' => 'true', 'search' => ['value' => '', 'regex' => 'false']]],
             'search' => ['value' => 'Unique', 'regex' => 'false'],
@@ -205,18 +205,18 @@ class RbacTest extends TestCase
         $this->assertSame(['Operator'], array_column($select2['data']['data'], 'text'));
     }
 
-    public function test_activity_log_scope(): void
+    public function test_log_aktivitas_scope(): void
     {
         $operator = $this->makeUser('Operator');
         $admin = $this->makeUser('Admin UPZ');
-        ActivityLog::create(['user_id' => $operator->id, 'action' => 'LOGIN', 'description' => 'Login operator']);
-        ActivityLog::create(['user_id' => $admin->id, 'action' => 'LOGIN', 'description' => 'Login admin']);
+        LogAktivitas::create(['user_id' => $operator->id, 'action' => 'LOGIN', 'description' => 'Login operator']);
+        LogAktivitas::create(['user_id' => $admin->id, 'action' => 'LOGIN', 'description' => 'Login admin']);
         $payload = $this->dPayload(['draw' => 1, 'start' => 0, 'length' => 10]);
 
-        $own = $this->actingAs($operator)->ajax()->post('/datatable/user-management/activity-log', $payload)->json();
+        $own = $this->actingAs($operator)->ajax()->post('/datatable/pengguna/log-aktivitas', $payload)->json();
         $this->assertSame(['Login operator'], array_column($own['data'], 'description'));
 
-        $all = $this->actingAs($admin)->ajax()->post('/datatable/user-management/activity-log', $payload)->json();
+        $all = $this->actingAs($admin)->ajax()->post('/datatable/pengguna/log-aktivitas', $payload)->json();
         $this->assertSame(2, $all['recordsTotal']);
 
         // ID numerik tidak boleh ikut keluar.
@@ -224,17 +224,17 @@ class RbacTest extends TestCase
         $this->assertArrayNotHasKey('user', $all['data'][0]);
     }
 
-    public function test_profile_update_and_password_change(): void
+    public function test_profil_update_and_password_change(): void
     {
         $user = $this->makeUser('Operator', ['password' => 'secret123']);
         $this->actingAs($user);
 
-        $this->ajax()->put('/u/profile', ['name' => 'New Name', 'email' => 'new@company.test'])->assertOk();
+        $this->ajax()->put('/u/profil', ['name' => 'New Name', 'email' => 'new@company.test'])->assertOk();
         $this->assertSame('New Name', $user->fresh()->name);
 
-        $this->ajax()->put('/u/profile/password', ['current_password' => 'wrong', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
+        $this->ajax()->put('/u/profil/password', ['current_password' => 'wrong', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
             ->assertStatus(422)->assertJsonValidationErrors('current_password');
-        $this->ajax()->put('/u/profile/password', ['current_password' => 'secret123', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
+        $this->ajax()->put('/u/profil/password', ['current_password' => 'secret123', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
             ->assertOk();
     }
 }

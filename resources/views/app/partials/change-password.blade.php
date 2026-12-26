@@ -1,4 +1,4 @@
-{{-- Kartu ganti password akun yang sedang login (pengurus /u/profile & masjid /m/profile). Param: $action (URL PUT). --}}
+{{-- Kartu ganti password akun yang sedang login (pengurus /u/profil & masjid /m/profil). Param: $action (URL PUT). --}}
 <div class="card">
     <div class="card-header">
         <div>

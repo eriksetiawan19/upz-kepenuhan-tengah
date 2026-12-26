@@ -20,20 +20,29 @@ class PermissionGroupSeeder extends Seeder
             [
                 'group_name' => 'Masjid',
                 'permissions' => [
-                    ['name' => 'mosque.view', 'description' => 'Melihat daftar masjid'],
-                    ['name' => 'mosque.create', 'description' => 'Menambah masjid'],
-                    ['name' => 'mosque.edit', 'description' => 'Mengedit masjid'],
-                    ['name' => 'mosque.delete', 'description' => 'Menghapus masjid'],
+                    ['name' => 'masjid.view', 'description' => 'Melihat daftar masjid'],
+                    ['name' => 'masjid.create', 'description' => 'Menambah masjid'],
+                    ['name' => 'masjid.edit', 'description' => 'Mengedit masjid'],
+                    ['name' => 'masjid.delete', 'description' => 'Menghapus masjid'],
                 ],
             ],
             [
                 'group_name' => 'Petugas Masjid',
                 'permissions' => [
-                    ['name' => 'mosque_staff.view', 'description' => 'Melihat daftar petugas masjid'],
-                    ['name' => 'mosque_staff.create', 'description' => 'Menambah petugas masjid'],
-                    ['name' => 'mosque_staff.edit', 'description' => 'Mengedit petugas masjid'],
-                    ['name' => 'mosque_staff.delete', 'description' => 'Menghapus petugas masjid'],
-                    ['name' => 'mosque_staff.reset_password', 'description' => 'Mereset password petugas masjid'],
+                    ['name' => 'petugas_masjid.view', 'description' => 'Melihat daftar petugas masjid'],
+                    ['name' => 'petugas_masjid.create', 'description' => 'Menambah petugas masjid'],
+                    ['name' => 'petugas_masjid.edit', 'description' => 'Mengedit petugas masjid'],
+                    ['name' => 'petugas_masjid.delete', 'description' => 'Menghapus petugas masjid'],
+                    ['name' => 'petugas_masjid.reset_password', 'description' => 'Mereset password petugas masjid'],
+                ],
+            ],
+            [
+                'group_name' => 'Periode',
+                'permissions' => [
+                    ['name' => 'periode.view', 'description' => 'Melihat daftar periode zakat fitrah'],
+                    ['name' => 'periode.create', 'description' => 'Menambah periode zakat fitrah'],
+                    ['name' => 'periode.edit', 'description' => 'Mengedit, membuka, dan menutup periode zakat fitrah'],
+                    ['name' => 'periode.delete', 'description' => 'Menghapus periode zakat fitrah'],
                 ],
             ],
             [
@@ -59,8 +68,8 @@ class PermissionGroupSeeder extends Seeder
             [
                 'group_name' => 'Log Aktivitas',
                 'permissions' => [
-                    ['name' => 'activity_log.view', 'description' => 'Melihat log aktivitas milik sendiri'],
-                    ['name' => 'activity_log.view_all', 'description' => 'Melihat log aktivitas semua user dan masjid'],
+                    ['name' => 'log_aktivitas.view', 'description' => 'Melihat log aktivitas milik sendiri'],
+                    ['name' => 'log_aktivitas.view_all', 'description' => 'Melihat log aktivitas semua user dan masjid'],
                 ],
             ],
         ];

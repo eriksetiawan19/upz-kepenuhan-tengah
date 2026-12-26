@@ -8,7 +8,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Services\Auth\AuthService;
 use Illuminate\Http\Request;
 
-/** Satu halaman login untuk pengurus UPZ (guard web) dan petugas masjid (guard mosque). */
+/** Satu halaman login untuk pengurus UPZ (guard web) dan petugas masjid (guard masjid). */
 class AuthController extends Controller
 {
     protected $title = 'Masuk';
@@ -31,7 +31,7 @@ class AuthController extends Controller
         return $this->service->login($req);
     }
 
-    /** Route logout (web) & mosque.logout: guard mengikuti nama route. */
+    /** Route logout (web) & masjid.logout: guard mengikuti nama route. */
     public function logout(Request $req)
     {
         $this->service->logout($req, FunctionHelper::guard());

@@ -21,7 +21,7 @@ class ConstantsHelper
     const MSG_ERROR = 'Terjadi kesalahan';
 
     const VIEW_USER_FOLDER = 'app.user.';
-    const VIEW_MOSQUE_FOLDER = 'app.mosque.';
+    const VIEW_MASJID_FOLDER = 'app.masjid.';
 
     /** Role statis: memegang semua permission, tidak bisa diedit/dihapus. */
     const ROLE_ROOT = 'Root';
@@ -33,11 +33,11 @@ class ConstantsHelper
     const ROLE_OPERATOR = 'Operator';
 
     /**
-     * Guard autentikasi. `web` = pengurus UPZ (RBAC Spatie), `mosque` = petugas masjid (tanpa RBAC).
-     * Route guard mosque bernama `mosque.*` (lihat FunctionHelper::guard()).
+     * Guard autentikasi. `web` = pengurus UPZ (RBAC Spatie), `masjid` = petugas masjid (tanpa RBAC).
+     * Route guard masjid bernama `masjid.*` (lihat FunctionHelper::guard()).
      */
     const GUARD_WEB = 'web';
-    const GUARD_MOSQUE = 'mosque';
+    const GUARD_MASJID = 'masjid';
 
     /** Status aktif [nilai => label], untuk opsi select/filter. */
     const STATUS_ACTIVE = [

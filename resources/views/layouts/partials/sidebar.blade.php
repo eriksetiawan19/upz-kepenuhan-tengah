@@ -1,6 +1,6 @@
 <aside class="app-sidebar" id="app_sidebar" data-app-sidebar aria-label="Navigasi utama">
     <div class="app-sidebar-logo">
-        <a href="{{ FunctionHelper::isMosqueArea() ? route('mosque.dashboard.index') : route('dashboard.index') }}" class="app-logo">
+        <a href="{{ FunctionHelper::isMasjidArea() ? route('masjid.dashboard.index') : route('dashboard.index') }}" class="app-logo">
             <span class="app-logo-mark"><i class="ph-fill ph-hand-coins"></i></span>
             <span class="app-logo-text">{{ config('app.name') }}</span>
         </a>

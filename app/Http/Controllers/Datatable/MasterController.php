@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers\Datatable;
 
-use App\Services\Master\MosqueService;
-use App\Services\Master\MosqueStaffService;
+use App\Services\Master\MasjidService;
+use App\Services\Master\PetugasMasjidService;
 use Illuminate\Http\Request;
 
 class MasterController extends _BaseDatatableController
 {
-    public function mosque(Request $request, MosqueService $service)
+    public function masjid(Request $request, MasjidService $service)
     {
         return $service->datatable($request);
     }
 
-    public function mosqueStaff(Request $request, MosqueStaffService $service)
+    public function petugasMasjid(Request $request, PetugasMasjidService $service)
     {
         return $service->datatable($request);
     }

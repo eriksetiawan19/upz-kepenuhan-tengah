@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\ActivityLog;
+use App\Models\LogAktivitas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -37,7 +37,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.redirect', route('dashboard.index'));
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->last_login_at);
-        $this->assertDatabaseHas('activity_logs', ['user_id' => $user->id, 'action' => 'LOGIN']);
+        $this->assertDatabaseHas('log_aktivitas', ['user_id' => $user->id, 'action' => 'LOGIN']);
 
         $this->post('/logout');
         $this->assertGuest();
@@ -104,7 +104,7 @@ class AuthTest extends TestCase
         $user = $this->makeUser('Operator');
         $this->actingAs($user)->post('/logout')->assertRedirect('/login');
 
-        $this->assertTrue(ActivityLog::where('user_id', $user->id)->where('action', 'LOGOUT')->exists());
+        $this->assertTrue(LogAktivitas::where('user_id', $user->id)->where('action', 'LOGOUT')->exists());
         $this->assertGuest();
     }
 }

@@ -10,33 +10,38 @@ PRD: `docs/PRD.md`. UI dari template `fl/template` Demo 1, fondasi (helper, base
   docker exec -w /var/www/html/fl/baznaz php85 php artisan db:seed --class=PermissionGroupSeeder --force
   docker exec -w /var/www/html/fl/baznaz php85 php artisan test
   ```
-- Penamaan **bahasa Inggris**: file, folder, class, namespace, variabel (PHP & JS), id elemen, kolom DB, route, permission, guard.
+- Penamaan **bahasa Indonesia** untuk istilah domain: tabel, model, controller, service, request, route (nama & URL), folder view, permission, guard, variabel.
+  Contoh: `periode`, `KetentuanZakat`, `PetugasMasjidService`, `zakat_fitrah.periode.*`, `/u/petugas-masjid`. Nama tabel tunggal, jadi model wajib menulis `protected $table`.
+  Tetap **bahasa Inggris**:
+  - Nama method mengikuti standar Laravel (`index`, `store`, `update`, `destroy`, `datatable`, `create`, `open`, ...) beserta aksi route & permission (`.index`, `.view`, `.edit`). Pengecualian: relasi Eloquent & endpoint datatable/select2 memakai nama domainnya (`masjid()`, `ketentuan()`).
+  - Akhiran class (`Controller`, `Service`, `Request`, `Factory`), helper, dan tabel bawaan Laravel/Spatie (`users`, `roles`, `permissions`).
+  - Kolom umum: `name`, `username`, `phone`, `description`, `status`, `is_active`, `last_login_at`, `created_at`, ... Kolom khas domain berbahasa Indonesia (`takaran_beras`, `harga_per_kg`, `ketua_takmir`).
   Komentar kode & dokumen (PRD, file ini): Bahasa Indonesia.
 - Aplikasi **hanya Bahasa Indonesia**: teks UI ditulis langsung di kode, tanpa `__()` / kunci terjemahan.
 
 ## Dua guard (wajib dipahami)
 - `web` = pengurus UPZ (`users`, RBAC Spatie). Area `/u/*`, plus `/datatable/*` & `/select2/*`.
-- `mosque` = petugas masjid (`mosque_staff`, model `App\Models\MosqueStaff`, **tanpa RBAC**). Satu masjid (`mosques`, data saja, bukan akun) punya banyak petugas. Area `/m/*`.
-- **Satu halaman login** `/login` untuk kedua guard (`AuthService` mengenali jenis akun). Username wajib unik di `users` + `mosque_staff`: pakai rule `App\Rules\UniqueUsername`.
-- Semua route area masjid bernama `mosque.*` (didaftarkan di `routes/web.php`, isi di `routes/mosque/_mosque.php`).
-  Modul pengurus yang mengelola masjid memakai nama lain (`master.mosque.*`), jangan diawali `mosque.`.
+- `masjid` = petugas masjid (`petugas_masjid`, model `App\Models\PetugasMasjid`, **tanpa RBAC**). Satu masjid (`masjid`, data saja, bukan akun) punya banyak petugas. Area `/m/*`.
+- **Satu halaman login** `/login` untuk kedua guard (`AuthService` mengenali jenis akun). Username wajib unik di `users` + `petugas_masjid`: pakai rule `App\Rules\UniqueUsername`.
+- Semua route area masjid bernama `masjid.*` (didaftarkan di `routes/web.php`, isi di `routes/masjid/_masjid.php`).
+  Modul pengurus yang mengelola masjid memakai nama lain (`master.masjid.*`), jangan diawali `masjid.`.
   `FunctionHelper::guard()` membaca nama route ini untuk menentukan guard request: layout (user di header, menu, logout, profil),
-  `LogHelper` (pelaku log `user_id`, atau `mosque_staff_id` + `mosque_id`), `PasswordRequest` (`current_password:<guard>`).
-- Middleware per guard: `auth:mosque`, `active:mosque`, `guest:web,mosque` (halaman login). Guest selalu diarahkan ke `/login`.
-- Data milik masjid selalu dibatasi ke masjid yang login (`auth('mosque')->user()->mosque_id`), jangan percaya id masjid dari request. `auth('mosque')->id()` = id **petugas**, bukan id masjid.
+  `LogHelper` (pelaku log `user_id`, atau `petugas_masjid_id` + `masjid_id`), `PasswordRequest` (`current_password:<guard>`).
+- Middleware per guard: `auth:masjid`, `active:masjid`, `guest:web,masjid` (halaman login). Guest selalu diarahkan ke `/login`.
+- Data milik masjid selalu dibatasi ke masjid yang login (`auth('masjid')->user()->masjid_id`), jangan percaya id masjid dari request. `auth('masjid')->id()` = id **petugas**, bukan id masjid.
 - Akun boleh dipakai bila `canSignIn()`: petugas aktif **dan** masjidnya aktif (dicek saat login & middleware `active`).
-- `auth()->user()` / `@can` tanpa guard = guard `web`; di area masjid pakai `auth('mosque')` atau `FunctionHelper::authUser()`.
+- `auth()->user()` / `@can` tanpa guard = guard `web`; di area masjid pakai `auth('masjid')` atau `FunctionHelper::authUser()`.
 
 ## Backend (wajib)
-- Controller tipis: pengurus di `app/Http/Controllers/User/<Modul>/`, masjid di `app/Http/Controllers/Mosque/`. Decode id (`SecurityHelper::decodeOrFail`), panggil service, balas `ResponseHelper` + `ConstantsHelper::MSG_*`. Set `$module`, `$prefix`, `$title`.
+- Controller tipis: pengurus di `app/Http/Controllers/User/<Modul>/`, masjid di `app/Http/Controllers/Masjid/`. Decode id (`SecurityHelper::decodeOrFail`), panggil service, balas `ResponseHelper` + `ConstantsHelper::MSG_*`. Set `$module`, `$prefix`, `$title`.
 - Logika & query di `app/Services/<Modul>/`, termasuk `datatable()`. Perubahan data + `LogHelper` di dalam `DB::transaction()`.
-- Validasi di `app/Http/Requests/User/<Modul>/` (atau `Mosque/`); unique pakai `->ignore()` id hasil decode.
+- Validasi di `app/Http/Requests/User/<Modul>/` (atau `Masjid/`); unique pakai `->ignore()` id hasil decode.
 - Error domain: lempar `AppException(pesan, kodeHttp)`; dirender otomatis jadi JSON `{status:error}`.
 - ID tidak pernah keluar mentah: `SecurityHelper::encode($id)` di datatable/URL. Id opsi select2 wajib deterministik `SecurityHelper::encode($id, false)`; `decode()` biasa menerima kedua format. Buang kolom FK/relasi dengan `->removeColumn()`.
-- Route modul pengurus di `routes/user/<modul>.php` dengan middleware `permission:<prefix>.<aksi>`; datatable di `routes/datatable.php` (POST, nama `datatable.<module>.<route>`); select2 di `routes/select2.php` (GET). Route masjid di `routes/mosque/`.
-- Permission baru: daftarkan di `PermissionGroupSeeder::groups()` (otomatis tersinkron ke Root), menu di `MenuHelper::definition()` (pengurus) atau `MenuHelper::mosqueDefinition()` (masjid).
+- Route modul pengurus di `routes/user/<modul>.php` dengan middleware `permission:<prefix>.<aksi>`; datatable di `routes/datatable.php` (POST, nama `datatable.<module>.<route>`); select2 di `routes/select2.php` (GET). Route masjid di `routes/masjid/`.
+- Permission baru: daftarkan di `PermissionGroupSeeder::groups()` (otomatis tersinkron ke Root), menu di `MenuHelper::definition()` (pengurus) atau `MenuHelper::masjidDefinition()` (masjid).
   `group_name`/`description` permission dan `heading`/`label` menu = teks Bahasa Indonesia yang langsung tampil.
-- Status = boolean/string, bukan DB ENUM. FK ke `users`/`mosques`/`mosque_staff` tidak pernah `cascadeOnDelete`. Master pakai `softDeletes()`.
+- Status = boolean/string, bukan DB ENUM. FK ke `users`/`masjid`/`petugas_masjid` tidak pernah `cascadeOnDelete`. Master pakai `softDeletes()`.
 - Uang: `decimal(15,0)`/integer rupiah, tampil `FunctionHelper::moneyFormatter()`. Beras: `decimal(10,2)` kg, tampil `FunctionHelper::numberFormatter()`.
 
 ## Teks (wajib)
@@ -56,7 +61,7 @@ PRD: `docs/PRD.md`. UI dari template `fl/template` Demo 1, fondasi (helper, base
   Prop umum: `name`, `id` (default dari name), `label`, `required`, `help`, `value`, `size="sm|lg"`, `bare` (tanpa wadah, untuk filter toolbar), `wrapperClass`.
   Halaman daftar (tabel) tanpa judul/subjudul kartu: `.card-body` berisi baris tombol (`#btn_add` + `<button class="btn btn-light btn-sm" id="datatable_columns">` = `columnToggleTarget`) lalu `.row g-3` filter. Contoh: halaman User. Wadah `#form_group_{id}` + `.invalid-feedback` dipakai base-ajax untuk error 422.
 - Modal CRUD: `x-modal-form`. Kartu ganti password: `@include('app.partials.change-password', ['action' => ...])`.
-- Contoh lengkap CRUD: modul Role & User (`resources/views/app/user/user-management/`). Halaman masjid di `resources/views/app/mosque/`.
+- Contoh lengkap CRUD: modul Role & User (`resources/views/app/user/pengguna/`). Halaman masjid di `resources/views/app/masjid/`.
 
 ## Verifikasi sebelum selesai
 1. `php -l` file yang diubah, `php artisan route:list --except-vendor`.

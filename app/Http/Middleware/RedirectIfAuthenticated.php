@@ -8,12 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Halaman login (`guest:web,mosque`) tidak bisa dibuka bila sudah login di salah satu guard; diarahkan ke dashboard-nya. */
+/** Halaman login (`guest:web,masjid`) tidak bisa dibuka bila sudah login di salah satu guard; diarahkan ke dashboard-nya. */
 class RedirectIfAuthenticated
 {
     private const HOME = [
         ConstantsHelper::GUARD_WEB => 'dashboard.index',
-        ConstantsHelper::GUARD_MOSQUE => 'mosque.dashboard.index',
+        ConstantsHelper::GUARD_MASJID => 'masjid.dashboard.index',
     ];
 
     public function handle(Request $request, Closure $next, string ...$guards): Response

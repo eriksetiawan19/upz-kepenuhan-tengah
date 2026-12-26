@@ -2,12 +2,12 @@
 
 namespace App\Helpers;
 
-use App\Models\ActivityLog;
+use App\Models\LogAktivitas;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
- * Pencatatan aktivitas user ke tabel activity_logs.
+ * Pencatatan aktivitas user ke tabel log_aktivitas.
  *
  * Format kolom data per aksi:
  * - INSERT : ['new' => [...]]
@@ -91,12 +91,12 @@ class LogHelper
 
         // Pelaku sesuai guard area request ini (pengurus atau petugas masjid).
         $actor = auth()->guard($guard)->user();
-        $isMosque = $guard === ConstantsHelper::GUARD_MOSQUE;
+        $isMasjid = $guard === ConstantsHelper::GUARD_MASJID;
 
-        return ActivityLog::create([
-            'user_id' => $isMosque ? null : $actor?->id,
-            'mosque_id' => $isMosque ? $actor?->mosque_id : null,
-            'mosque_staff_id' => $isMosque ? $actor?->id : null,
+        return LogAktivitas::create([
+            'user_id' => $isMasjid ? null : $actor?->id,
+            'masjid_id' => $isMasjid ? $actor?->masjid_id : null,
+            'petugas_masjid_id' => $isMasjid ? $actor?->id : null,
             'action' => $action,
             'description' => $description,
             'data' => $data,

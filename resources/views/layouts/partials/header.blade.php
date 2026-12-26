@@ -1,11 +1,11 @@
 @php
-    // Pengurus (guard web) atau masjid (guard mosque), sesuai area halaman.
-    $isMosque = FunctionHelper::isMosqueArea();
+    // Pengurus (guard web) atau masjid (guard masjid), sesuai area halaman.
+    $isMasjid = FunctionHelper::isMasjidArea();
     $authUser = FunctionHelper::authUser();
     $initials = FunctionHelper::initials($authUser->name);
-    $home = $isMosque ? route('mosque.dashboard.index') : route('dashboard.index');
-    $profileUrl = $isMosque ? route('mosque.profile.index') : route('profile.index');
-    $logoutUrl = $isMosque ? route('mosque.logout') : route('logout');
+    $home = $isMasjid ? route('masjid.dashboard.index') : route('dashboard.index');
+    $profilUrl = $isMasjid ? route('masjid.profil.index') : route('profil.index');
+    $logoutUrl = $isMasjid ? route('masjid.logout') : route('logout');
 @endphp
 <header class="app-header" id="app_header" data-app-header>
     <div class="app-header-start">
@@ -71,7 +71,7 @@
                     </div>
                 </li>
                 <li><hr class="dropdown-divider" /></li>
-                <li><a class="dropdown-item" href="{{ $profileUrl }}"><i class="ph-duotone ph-user-circle"></i>Profil Saya</a></li>
+                <li><a class="dropdown-item" href="{{ $profilUrl }}"><i class="ph-duotone ph-user-circle"></i>Profil Saya</a></li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
                     <form method="POST" action="{{ $logoutUrl }}">

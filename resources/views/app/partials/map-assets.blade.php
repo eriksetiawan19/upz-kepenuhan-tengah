@@ -1,4 +1,4 @@
-{{-- Plugin peta Leaflet (lokal) + map.js, untuk halaman yang memakai x-form-map atau initMosqueMap. --}}
+{{-- Plugin peta Leaflet (lokal) + map.js, untuk halaman yang memakai x-form-map atau initMasjidMap. --}}
 @push('css_plugin')
     <link rel="stylesheet" href="{{ asset('assets/app/plugins/leaflet/leaflet.css') }}" />
 @endpush

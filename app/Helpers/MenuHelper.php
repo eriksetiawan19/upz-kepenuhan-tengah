@@ -30,30 +30,36 @@ class MenuHelper
             [
                 'heading' => 'Data Master',
                 'items' => [
-                    ['page' => 'mosque', 'label' => 'Masjid', 'icon' => 'ph-duotone ph-mosque', 'route' => 'master.mosque.index', 'permission' => 'mosque.view'],
-                    ['page' => 'mosque_staff', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'master.mosque_staff.index', 'permission' => 'mosque_staff.view'],
+                    ['page' => 'masjid', 'label' => 'Masjid', 'icon' => 'ph-duotone ph-mosque', 'route' => 'master.masjid.index', 'permission' => 'masjid.view'],
+                    ['page' => 'petugas_masjid', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'master.petugas_masjid.index', 'permission' => 'petugas_masjid.view'],
+                ],
+            ],
+            [
+                'heading' => 'Zakat Fitrah',
+                'items' => [
+                    ['page' => 'periode', 'label' => 'Periode', 'icon' => 'ph-duotone ph-calendar-dots', 'route' => 'zakat_fitrah.periode.index', 'permission' => 'periode.view'],
                 ],
             ],
             [
                 'heading' => 'Pengguna',
                 'items' => [
-                    ['page' => 'user', 'label' => 'User', 'icon' => 'ph-duotone ph-users-three', 'route' => 'user_management.user.index', 'permission' => 'user.view'],
-                    ['page' => 'role', 'label' => 'Role & Hak Akses', 'icon' => 'ph-duotone ph-shield-check', 'route' => 'user_management.role.index', 'permission' => 'role.view'],
-                    ['page' => 'activity_log', 'label' => 'Log Aktivitas', 'icon' => 'ph-duotone ph-clock-counter-clockwise', 'route' => 'user_management.activity_log.index', 'permission' => 'activity_log.view'],
+                    ['page' => 'user', 'label' => 'User', 'icon' => 'ph-duotone ph-users-three', 'route' => 'pengguna.user.index', 'permission' => 'user.view'],
+                    ['page' => 'role', 'label' => 'Role & Hak Akses', 'icon' => 'ph-duotone ph-shield-check', 'route' => 'pengguna.role.index', 'permission' => 'role.view'],
+                    ['page' => 'log_aktivitas', 'label' => 'Log Aktivitas', 'icon' => 'ph-duotone ph-clock-counter-clockwise', 'route' => 'pengguna.log_aktivitas.index', 'permission' => 'log_aktivitas.view'],
                 ],
             ],
         ];
     }
 
-    /** Menu petugas masjid (guard mosque), tanpa permission. */
-    public static function mosqueDefinition(): array
+    /** Menu petugas masjid (guard masjid), tanpa permission. */
+    public static function masjidDefinition(): array
     {
         return [
             [
                 'heading' => null,
                 'items' => [
-                    ['page' => 'mosque_dashboard', 'label' => 'Dashboard', 'icon' => 'ph-duotone ph-squares-four', 'route' => 'mosque.dashboard.index'],
-                    ['page' => 'mosque_staff', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'mosque.staff.index'],
+                    ['page' => 'masjid_dashboard', 'label' => 'Dashboard', 'icon' => 'ph-duotone ph-squares-four', 'route' => 'masjid.dashboard.index'],
+                    ['page' => 'petugas_masjid', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'masjid.petugas.index'],
                 ],
             ],
         ];
@@ -61,13 +67,13 @@ class MenuHelper
 
     private static function definitionFor(string $guard): array
     {
-        return $guard === ConstantsHelper::GUARD_MOSQUE ? self::mosqueDefinition() : self::definition();
+        return $guard === ConstantsHelper::GUARD_MASJID ? self::masjidDefinition() : self::definition();
     }
 
     /** Ikon halaman di luar menu sidebar (page => kelas ikon Phosphor). */
     private const PAGE_ICONS = [
-        'profile' => 'ph-duotone ph-user-circle',
-        'mosque_profile' => 'ph-duotone ph-user-circle',
+        'profil' => 'ph-duotone ph-user-circle',
+        'masjid_profil' => 'ph-duotone ph-user-circle',
     ];
 
     const DEFAULT_PAGE_ICON = 'ph-duotone ph-squares-four';

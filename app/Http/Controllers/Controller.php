@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\View;
  * - $prefix      : kunci entity, juga dipakai sebagai `page` menu aktif (mis. 'user')
  * - $permission  : prefix permission (default = $prefix) → @can("$permission.create")
  * - $route       : nama route entity (default = $prefix)
- * - $module      : grup route (mis. 'user_management'); $routePrefix = "$module.$route"
+ * - $module      : grup route (mis. 'pengguna'); $routePrefix = "$module.$route"
  * - $web         : ['title', 'page'] untuk layout
  * - $title       : judul halaman (Bahasa Indonesia)
  */

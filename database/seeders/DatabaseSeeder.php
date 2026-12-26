@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
             PermissionGroupSeeder::class,
             RoleSeeder::class,
             UserSeeder::class,
-            MosqueSeeder::class,
+            MasjidSeeder::class,
         ]);
     }
 }

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Memutus session pengurus/petugas masjid yang akun (atau masjidnya) dinonaktifkan saat sedang login (`active` atau `active:mosque`). */
+/** Memutus session pengurus/petugas masjid yang akun (atau masjidnya) dinonaktifkan saat sedang login (`active` atau `active:masjid`). */
 class EnsureUserIsActive
 {
     public function handle(Request $request, Closure $next, string $guard = ConstantsHelper::GUARD_WEB): Response

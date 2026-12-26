@@ -185,6 +185,26 @@
   --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23dee2e6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
+/* Tombol hapus pilihan: karakter "×" bawaan select2 duduk di bawah tengah baris (metrik font), jadi tidak sejajar
+   dengan panah. Teksnya disembunyikan, diganti ikon SVG yang benar-benar di tengah; warna ikut color (termasuk hover). */
+.select2-container--default .select2-selection--single .select2-selection__clear {
+  display: flex;
+  align-items: center;
+  font-size: 0;
+  line-height: 0;
+}
+.select2-container--default .select2-selection--single .select2-selection__clear::before {
+  --app-select2-clear: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-width='2' d='m3 3 10 10M13 3 3 13'/%3e%3c/svg%3e");
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: var(--app-select2-clear) center / contain no-repeat;
+  mask: var(--app-select2-clear) center / contain no-repeat;
+}
+/* display: flex di atas menimpa display: none bawaan saat select2 nonaktif */
+.select2-container--default.select2-container--disabled .select2-selection--single .select2-selection__clear { display: none; }
+
 /* Ukuran select2 ikut kelas <select> aslinya (.form-select-sm / -lg), samakan dengan form-select biasa */
 .form-select-sm + .select2-container--default .select2-selection--single {
   height: 2rem;
@@ -315,6 +335,39 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
    .card > .dt-container harus tetap langsung di kartu agar padding & bagian bawah tabel dari template berlaku.
    Menu aksi (generateDropdown) memakai posisi fixed, jadi tidak terpotong. */
 .dt-container > .dt-layout-table > div { min-width: 0; overflow-x: auto; }
+
+/* Baris ketentuan zakat di form periode: kotak bertumpuk di layar sempit, satu baris seperti tabel di layar lg ke atas.
+   Label baris kedua dst. disembunyikan secara visual saja, tetap terbaca screen reader. */
+.ketentuan-row .btn-icon { width: 2.5rem; height: 2.5rem; }
+/* Hasil hitung harga per jiwa. Warna teks dicampur --app-heading agar tetap terbaca di light & dark mode. */
+.ketentuan-row .ketentuan-total {
+  display: inline-block;
+  padding: .25rem .625rem;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-primary-light);
+  color: color-mix(in srgb, var(--bs-primary) 70%, var(--app-heading));
+  font-size: .875rem;
+  font-weight: 600;
+}
+@media (max-width: 991.98px) {
+  .ketentuan-row {
+    margin-bottom: 1rem;
+    padding: 1rem 1rem 0;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+  }
+}
+@media (min-width: 992px) {
+  .ketentuan-row:not(:first-child) .form-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* Peta Leaflet (map.js). isolation: z-index internal Leaflet (s.d. 1000) tidak menutupi header/dropdown. */
 .app-map {

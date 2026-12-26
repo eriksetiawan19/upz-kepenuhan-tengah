@@ -33,9 +33,9 @@
 @endphp
 <x-form-group :id="$id" :label="$label" :required="$required" :help="$help" :bare="$bare" :class="$groupClass">
     @if ($inputGroup)
-        <div @class(['input-group', 'input-group-' . $size => $size, $wrapperClass => $wrapperClass])>
+        <div @class(['input-group', 'input-group-' . $size => $size, $wrapperClass ?? '' => $wrapperClass])>
     @elseif ($icon)
-        <div @class(['app-input-icon', 'app-input-icon-end' => $iconEnd, $wrapperClass => $wrapperClass])>
+        <div @class(['app-input-icon', 'app-input-icon-end' => $iconEnd, $wrapperClass ?? '' => $wrapperClass])>
             <i class="{{ $icon }}"></i>
     @endif
 

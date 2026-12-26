@@ -5,7 +5,7 @@ namespace App\Services\Auth;
 use App\Helpers\ConstantsHelper;
 use App\Helpers\LogHelper;
 use App\Helpers\ResponseHelper;
-use App\Models\MosqueStaff;
+use App\Models\PetugasMasjid;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 /**
  * Satu login untuk kedua guard; jenis akun dikenali dari username:
  * - web    : pengurus UPZ, username atau email.
- * - mosque : petugas masjid, username saja.
+ * - masjid : petugas masjid, username saja.
  * Username unik di kedua tabel (App\Rules\UniqueUsername). Lockout dihitung per username + IP.
  */
 class AuthService
@@ -33,10 +33,10 @@ class AuthService
             'home' => 'dashboard.index',
             'path' => '/u/',
         ],
-        ConstantsHelper::GUARD_MOSQUE => [
-            'model' => MosqueStaff::class,
+        ConstantsHelper::GUARD_MASJID => [
+            'model' => PetugasMasjid::class,
             'email' => false,
-            'home' => 'mosque.dashboard.index',
+            'home' => 'masjid.dashboard.index',
             'path' => '/m/',
         ],
     ];

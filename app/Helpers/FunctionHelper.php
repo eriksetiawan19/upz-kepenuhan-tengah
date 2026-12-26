@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 class FunctionHelper
 {
-    /** Nama route datatable dari route prefix modul, mis. user_management.user → datatable.user_management.user */
+    /** Nama route datatable dari route prefix modul, mis. pengguna.user → datatable.pengguna.user */
     public static function routeDatatable(string $routePrefix): string
     {
         return 'datatable.' . $routePrefix;
@@ -22,20 +22,20 @@ class FunctionHelper
     }
 
     /**
-     * Guard request ini: route `mosque.*` (area masjid) → mosque, selain itu web.
+     * Guard request ini: route `masjid.*` (area masjid) → masjid, selain itu web.
      * Dipakai layout (user di header, menu, logout) dan LogHelper (pelaku log).
      */
     public static function guard(): string
     {
-        return request()->routeIs('mosque.*') ? ConstantsHelper::GUARD_MOSQUE : ConstantsHelper::GUARD_WEB;
+        return request()->routeIs('masjid.*') ? ConstantsHelper::GUARD_MASJID : ConstantsHelper::GUARD_WEB;
     }
 
-    public static function isMosqueArea(): bool
+    public static function isMasjidArea(): bool
     {
-        return self::guard() === ConstantsHelper::GUARD_MOSQUE;
+        return self::guard() === ConstantsHelper::GUARD_MASJID;
     }
 
-    /** User (pengurus) atau MosqueStaff (petugas masjid) yang sedang login di guard request ini. */
+    /** User (pengurus) atau PetugasMasjid (petugas masjid) yang sedang login di guard request ini. */
     public static function authUser()
     {
         return auth()->guard(self::guard())->user();

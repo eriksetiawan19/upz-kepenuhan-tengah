@@ -14,15 +14,16 @@ class RoleSeeder extends Seeder
         $roles = [
             // Ketua / sekretaris UPZ.
             ConstantsHelper::ROLE_ADMIN => [
-                'mosque.view', 'mosque.create', 'mosque.edit', 'mosque.delete',
-                'mosque_staff.view', 'mosque_staff.create', 'mosque_staff.edit', 'mosque_staff.delete', 'mosque_staff.reset_password',
+                'masjid.view', 'masjid.create', 'masjid.edit', 'masjid.delete',
+                'petugas_masjid.view', 'petugas_masjid.create', 'petugas_masjid.edit', 'petugas_masjid.delete', 'petugas_masjid.reset_password',
+                'periode.view', 'periode.create', 'periode.edit', 'periode.delete',
                 'role.view', 'role.create', 'role.edit', 'role.delete', 'role.permission',
                 'user.view', 'user.create', 'user.edit', 'user.delete', 'user.reset_password',
-                'activity_log.view', 'activity_log.view_all',
+                'log_aktivitas.view', 'log_aktivitas.view_all',
             ],
             // Bendahara / petugas input.
             ConstantsHelper::ROLE_OPERATOR => [
-                'activity_log.view',
+                'log_aktivitas.view',
             ],
         ];
 
