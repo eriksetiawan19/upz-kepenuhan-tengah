@@ -142,7 +142,8 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Petugas tidak bisa menonaktifkan, menghapus, atau me-reset password akunnya sendiri (ganti password lewat Profil Saya).
 
 ### 5.11 Periode Zakat Fitrah (`/u/periode`)
-- Menu **Penerimaan Zakat** → Periode.
+- Satu menu **Periode** (masjid: **Periode Zakat**, `/m/periode`) berisi kartu per periode: status, tanggal, jumlah laporan, dan harga. Klik kartu membuka halaman periode itu dengan tab **Zakat** (5.12) dan **Asnaf** (5.13). Pelaporan dan pembagian tidak punya menu sendiri.
+- Kartu terlihat bila punya salah satu izin `periode.view`, `pelaporan.view`, atau `pembagian.view`; tambah/edit/hapus tetap mengikuti `periode.*`. Masjid hanya melihat jumlah laporannya sendiri dan periode yang sudah dibuka.
 - Satu periode = satu Ramadan, dibuat pengurus UPZ setahun sekali. Masjid tidak menginput periode.
 - Isi: tahun Hijriah (dipilih; satu tahun hanya satu periode, unik di antara periode yang belum dihapus), tanggal buka & tutup input, takaran beras per jiwa (kg, default 2,5), dan harga padi per gantang (Rp).
 - Ketentuan zakat: daftar di dalam periode (minimal satu), masing-masing nama (tidak boleh sama dalam satu periode), keterangan (opsional), dan harga beras per kg (Rp). Harga per jiwa tidak diinput: harga per kg × takaran beras per jiwa, dibulatkan ke rupiah.
@@ -158,16 +159,19 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Isi: tanggal laporan (sejak periode dibuka s.d. hari ini), **Zakat Fitrah** (jiwa LK & PR per ketentuan, dipisah yang dibayar uang dan beras; keduanya dinilai dengan harga ketentuan itu), **Zakat Mal** (padi: orang & gantang; tijarah, perhiasan, ternak, dll.: orang & nominal), catatan. Subtotal fitrah dan mal selalu ditampilkan terpisah. Minimal satu terisi.
 - Nilai rupiah tidak disimpan, dihitung dari harga periodenya. Total nilai dirinci menjadi uang tunai (fitrah uang + zakat mal), beras (perkiraan kg = jiwa × takaran), dan padi (gantang), karena beras & padi diserahkan sebagai barang.
 - Alur status: **Draf** → **Diajukan** → **Diverifikasi**, atau **Dikembalikan** dengan catatan → diperbaiki dan diajukan ulang.
+- Area masjid dibuat untuk pengguna awam/lanjut usia: teks lebih besar, dashboard menampilkan "Yang perlu dikerjakan" dengan satu tombol per langkah, status memakai bahasa sehari-hari (Belum Dikirim, Sedang Diperiksa UPZ, Diterima UPZ, Perlu Diperbaiki), dan aksi berikutnya (Kirim ke UPZ / Perbaiki) tampil sebagai tombol di tabel.
+- Di form masjid tombol utamanya **Kirim ke UPZ** (simpan sekaligus ajukan, dengan konfirmasi); **Simpan Dulu** menyimpan draf.
 - Petugas masjid mengisi, mengedit, mengajukan, dan menghapus laporan masjidnya sendiri selama berstatus draf/dikembalikan.
 - Pengurus melihat laporan semua masjid, memverifikasi/mengembalikan, mengoreksi yang diajukan/dikembalikan, dan menginput atas nama masjid (langsung berstatus diajukan). Laporan terverifikasi terkunci; bila keliru, kembalikan dulu.
 - Mengisi, mengedit, dan mengajukan hanya bisa saat periode dibuka; verifikasi tetap bisa setelah periode ditutup.
-- Ringkasan di atas tabel (zakat fitrah, zakat mal, total nilai, terverifikasi) mengikuti filter periode, masjid, dan status.
+- Ringkasan di atas tabel (zakat fitrah, zakat mal, total nilai, terverifikasi) mengikuti periode yang dibuka serta filter masjid dan status.
 - Penerimaan langsung di UPZ Kelurahan dicatat dengan mendaftarkannya sebagai pos di data Masjid.
 
 ### 5.13 Pembagian Asnaf (`/u/pembagian`, `/m/pembagian`)
 - Daftar asnaf diatur per periode: nama, persentase dari total zakat fitrah, persentase dari total zakat mal, dan persentase voucher. Asnaf bisa ditambah, diubah, atau dihapus (selama belum ada jumlah penerimanya). Total persentase per sumber maksimal 100%.
 - Isi awal menyalin periode sebelumnya; bila belum ada, memakai lembar rekapitulasi 1447 H: fakir 30% fitrah + 15% mal, miskin 70% + 49%, amil 8% mal, sabilillah 8% mal. Sisa 20% zakat mal tampil sebagai "Sisa di UPZ".
 - Masjid mengisi **jumlah orang** per asnaf selama periode dibuka (bukan daftar nama). Pengurus bisa mengisi/mengoreksi untuk masjid mana pun.
+- Pengingat selama pembagian belum ditetapkan: tab Zakat masjid memberi tahu bila jumlah penerimanya belum diisi (saat periode dibuka), dan tab Asnaf pengurus mencantumkan masjid yang belum mengisi. Hanya pengingat, tidak menghalangi penetapan.
 - Dana asnaf dihitung dari laporan **terverifikasi** semua masjid, dibagi rata ke seluruh penerimanya, dibulatkan ke bawah ke rupiah. Nilai rupiah tidak disimpan.
 - Bagian tunai dibayar masjid dari penerimaannya; bagian voucher diberikan UPZ. Disetor ke UPZ = penerimaan masjid − tunai yang dibayar masjid; bila minus, UPZ yang menambah.
 - **Tetapkan Pembagian** mengunci persentase, jumlah penerima, dan laporan terverifikasi, lalu hasilnya terlihat masjid. Ditolak bila belum ada laporan terverifikasi, masih ada laporan berstatus diajukan, atau ada asnaf berdana tanpa penerima. Penetapan bisa dibatalkan.

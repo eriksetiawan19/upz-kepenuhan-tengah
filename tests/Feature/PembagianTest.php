@@ -199,6 +199,44 @@ class PembagianTest extends TestCase
         $this->isi($this->petugas->masjid_id, [1]);
     }
 
+    public function test_petugas_is_reminded_to_fill_mustahik(): void
+    {
+        $pesan = 'Jumlah penerima asnaf belum diisi';
+        // Isian masjid lain dan isian di periode lain tidak menghilangkan pengingat.
+        $this->isi(Masjid::factory()->create()->id, [1]);
+        $lama = Periode::factory()->closed()->create()->asnaf()->create(['name' => 'Fakir']);
+        Mustahik::create(['asnaf_id' => $lama->id, 'masjid_id' => $this->petugas->masjid_id, 'jumlah' => 5]);
+        $this->asPetugas()->get('/m/pelaporan')->assertOk()->assertSee($pesan);
+
+        $this->periode->forceFill(['pembagian_ditetapkan_at' => now()])->save();
+        $this->asPetugas()->get('/m/pelaporan')->assertOk()->assertDontSee($pesan);
+        $this->periode->forceFill(['pembagian_ditetapkan_at' => null])->save();
+
+        $this->isi($this->petugas->masjid_id, [0, 3]);
+        $this->asPetugas()->get('/m/pelaporan')->assertOk()->assertDontSee($pesan);
+
+        Mustahik::query()->delete();
+        $this->travelTo($this->periode->tanggal_tutup->addDay());
+        $this->asPetugas()->get('/m/pelaporan')->assertOk()->assertDontSee($pesan);
+    }
+
+    public function test_pengurus_sees_masjid_without_mustahik(): void
+    {
+        $lain = Masjid::factory()->create(['name' => 'Masjid Belum Isi']);
+        $this->isi($this->petugas->masjid_id, [1, 2, 3, 4]);
+        $this->pelaporan(['mal_nominal' => 1000000]);
+        $this->asAdmin()->get('/u/pembagian')->assertOk()
+            ->assertSeeText('1 masjid belum mengisi jumlah penerima: Masjid Belum Isi.')
+            ->assertSee("text: '1 masjid belum mengisi jumlah penerima. Persentase", false);
+
+        $this->isi($lain->id, [1]);
+        $this->asAdmin()->get('/u/pembagian')->assertOk()->assertDontSee('belum mengisi jumlah penerima');
+        // Hanya pengingat: penetapan tetap bisa dilakukan.
+        $this->isi($lain->id, []);
+        $this->asAdmin()->put($this->url('/finalize'))->assertOk();
+        $this->asAdmin()->get('/u/pembagian')->assertOk()->assertDontSee('belum mengisi jumlah penerima');
+    }
+
     public function test_pages_and_permissions(): void
     {
         // Periode yang belum dibuka terlihat pengurus, tidak terlihat masjid.

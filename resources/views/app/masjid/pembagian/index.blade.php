@@ -1,4 +1,4 @@
-{{-- Dari Masjid\PembagianService::pageData(): $periode (null bila belum ada), $periodeOptions, $asnaf, $masjid (hitungan masjid ini). --}}
+{{-- Dari Masjid\PembagianService::pageData(): $periode (null bila belum ada), $asnaf, $masjid (hitungan masjid ini). --}}
 @use('App\Models\Periode')
 <x-app-layout :web="$web">
     @if (!$periode || !$masjid)
@@ -9,7 +9,7 @@
             $ditetapkan = $periode->pembagian_ditetapkan_at;
             $canEdit = !$ditetapkan && $periode->status === Periode::STATUS_OPEN;
         @endphp
-        @include('app.partials.pembagian.filter-periode')
+        @include('app.partials.periode.header', ['tab' => 'pembagian'])
 
         @if ($ditetapkan)
             <div class="alert app-soft-success mb-3">Pembagian <strong>sudah ditetapkan</strong> UPZ. {{ $masjid['disetor'] < 0 ? 'Bagian tunai melebihi penerimaan masjid, kekurangannya ditambah oleh UPZ.' : 'Bayarkan bagian tunai ke penerima, lalu setor sisanya ke UPZ.' }}</div>
@@ -44,7 +44,7 @@
                     <p class="text-muted small mb-3">Isi jumlah orang yang berhak menerima di masjid ini. Yang tidak ada boleh dikosongkan.</p>
                     @include('app.partials.pembagian.mustahik-fields', ['asnaf' => $asnaf, 'jumlah' => $masjid['jumlah']])
                     <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i>Simpan</button>
+                        <button type="submit" class="btn btn-primary btn-lg"><i class="ph ph-floppy-disk"></i>Simpan</button>
                     </div>
                 </form>
             </div>

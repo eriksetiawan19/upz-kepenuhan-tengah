@@ -4,7 +4,6 @@ namespace App\Services\ZakatFitrah;
 
 use App\Exceptions\AppException;
 use App\Helpers\LogHelper;
-use App\Helpers\SecurityHelper;
 use App\Models\Asnaf;
 use App\Models\Masjid;
 use App\Models\Mustahik;
@@ -21,18 +20,15 @@ use Illuminate\Support\Facades\DB;
  */
 class PembagianService
 {
-    /** Periode terpilih (default: yang dibuka, atau yang terbaru) dan pilihannya. Periode yang belum dibuka tidak ditampilkan ke masjid. */
+    public function __construct(private PeriodeService $periodeService) {}
+
+    /** Periode yang belum dibuka tidak ditampilkan ke masjid. */
     public function pageData(?string $encodedPeriode, bool $termasukBelumDibuka = true): array
     {
-        $semua = Periode::orderByDesc('tahun_hijriah')->get()
-            ->reject(fn($row) => !$termasukBelumDibuka && $row->status === Periode::STATUS_UPCOMING);
-        $periode = $encodedPeriode
-            ? $semua->firstWhere('id', SecurityHelper::decodeOrFail($encodedPeriode)) ?? abort(404)
-            : $semua->first(fn($row) => $row->status === Periode::STATUS_OPEN) ?? $semua->first();
+        $periode = $this->periodeService->selected($encodedPeriode, $termasukBelumDibuka);
 
         return [
             'periode' => $periode,
-            'periodeOptions' => $semua->mapWithKeys(fn($row) => [SecurityHelper::encode($row->id, false) => $row->name])->all(),
             'hasil' => $periode ? $this->calculate($periode) : null,
         ];
     }

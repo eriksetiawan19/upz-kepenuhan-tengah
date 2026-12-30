@@ -7,10 +7,10 @@
     $jiwa = $pelaporan?->fitrah->keyBy('ketentuan_zakat_id');
     // Isian per ketentuan: kolom => [label, kelas untuk hitungan].
     $kolomJiwa = [
-        'jiwa_lk' => ['Uang · LK', 'pelaporan-uang'],
-        'jiwa_pr' => ['Uang · PR', 'pelaporan-uang'],
-        'beras_lk' => ['Beras · LK', 'pelaporan-beras'],
-        'beras_pr' => ['Beras · PR', 'pelaporan-beras'],
+        'jiwa_lk' => ['Uang · Laki-laki', 'pelaporan-uang'],
+        'jiwa_pr' => ['Uang · Perempuan', 'pelaporan-uang'],
+        'beras_lk' => ['Beras · Laki-laki', 'pelaporan-beras'],
+        'beras_pr' => ['Beras · Perempuan', 'pelaporan-beras'],
     ];
 @endphp
 <x-app-layout :web="$web">
@@ -145,10 +145,18 @@
                             @endforeach
                         </div>
                         <x-form-group id="isian"></x-form-group>
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{{ route("$routePrefix.index") }}" class="btn btn-light">Batal</a>
-                            <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i>{{ $pengurus ? 'Simpan' : 'Simpan Draf' }}</button>
-                        </div>
+                        @if ($pengurus)
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ route("$routePrefix.index") }}" class="btn btn-light">Batal</a>
+                                <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i>Simpan</button>
+                            </div>
+                        @else
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg"><i class="ph ph-paper-plane-tilt"></i>Kirim ke UPZ</button>
+                                <button type="button" class="btn btn-light btn-lg" id="btn_draft"><i class="ph ph-floppy-disk"></i>Simpan Dulu</button>
+                            </div>
+                            <p class="text-muted small mt-3 mb-0">Pilih <strong>Simpan Dulu</strong> bila belum selesai atau masih ingin memeriksa. Laporan baru sampai ke UPZ setelah <strong>dikirim</strong>.</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -216,14 +224,37 @@
 
             updatePelaporanTotal();
 
-            ajaxFormSubmit({
-                formId: 'form_data',
-                method: '{{ $pelaporan ? 'PUT' : 'POST' }}',
-                url: '{{ $pelaporan ? route("$routePrefix.update", $encodedId) : route("$routePrefix.store") }}',
-                onSuccess: function() {
-                    window.location.href = '{{ route("$routePrefix.index") }}';
-                }
-            });
+            function bindPelaporanForm(opsi) {
+                ajaxFormSubmit($.extend({
+                    formId: 'form_data',
+                    method: '{{ $pelaporan ? 'PUT' : 'POST' }}',
+                    url: '{{ $pelaporan ? route("$routePrefix.update", $encodedId) : route("$routePrefix.store") }}',
+                    onSuccess: function() {
+                        window.location.href = '{{ route("$routePrefix.index") }}';
+                    }
+                }, opsi));
+            }
+
+            @if ($pengurus)
+                bindPelaporanForm();
+            @else
+                // Tombol utama (atau Enter) mengirim ke UPZ; "Simpan Dulu" menyimpan draf tanpa konfirmasi.
+                var pelaporanUrl = '{{ $pelaporan ? route("$routePrefix.update", $encodedId) : route("$routePrefix.store") }}';
+                $('#form_data [type="submit"]').on('click', function() {
+                    bindPelaporanForm({
+                        url: pelaporanUrl + '?kirim=1',
+                        confirm: {
+                            title: 'Kirim laporan ke UPZ?',
+                            text: 'Total ' + $('#pelaporan_total').text() + '. Setelah dikirim, laporan tidak bisa diubah kecuali dikembalikan oleh UPZ.',
+                            confirmText: 'Ya, kirim'
+                        }
+                    });
+                });
+                $('#btn_draft').on('click', function() {
+                    bindPelaporanForm();
+                    $('#form_data').trigger('submit');
+                });
+            @endif
         </script>
     @endpush
 </x-app-layout>

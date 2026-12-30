@@ -2,7 +2,8 @@
     $details = [['icon' => 'ph-map-pin', 'label' => 'Alamat', 'value' => $masjid->alamat], ['icon' => 'ph-house-line', 'label' => 'RT/RW', 'value' => $masjid->rt_rw], ['icon' => 'ph-user', 'label' => 'Ketua Takmir', 'value' => $masjid->ketua_takmir], ['icon' => 'ph-phone', 'label' => 'No. HP', 'value' => $masjid->phone], ['icon' => 'ph-identification-badge', 'label' => 'Jumlah Petugas', 'value' => $masjid->petugas_count]];
 @endphp
 <x-app-layout :web="$web">
-    <p class="text-muted mb-3">Assalamu'alaikum, {{ $petugas->name }}</p>
+    <p class="fs-5 mb-3">Assalamu'alaikum, <strong>{{ $petugas->name }}</strong></p>
+    @include('app.masjid.dashboard.tugas')
     <div class="row g-3 g-xl-4">
         <div class="col-lg-5">
             <div class="card h-100">

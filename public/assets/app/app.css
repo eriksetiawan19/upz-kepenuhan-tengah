@@ -338,6 +338,7 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
 
 /* Baris ketentuan zakat di form periode: kotak bertumpuk di layar sempit, satu baris seperti tabel di layar lg ke atas.
    Label baris kedua dst. disembunyikan secara visual saja, tetap terbaca screen reader. */
+.ketentuan-row .form-label { white-space: nowrap; }
 .ketentuan-row .btn-icon { width: 2.5rem; height: 2.5rem; }
 /* Hasil hitung harga per jiwa. Warna teks dicampur --app-heading agar tetap terbaca di light & dark mode. */
 .ketentuan-row .ketentuan-total {
@@ -369,7 +370,14 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
   }
 }
 
-/* Kolom ketentuan zakat di tabel periode: tombol Detail (<details>) membuka daftar; nama & keterangan di kiri, harga rata kanan. */
+/* Kartu periode: seluruh kartu bisa diklik (.stretched-link); menu aksi & rincian harga tetap di atas tautan itu. */
+.periode-card { transition: box-shadow var(--app-transition); }
+.periode-card:has(.stretched-link):hover { box-shadow: 0 0 0 1px var(--bs-primary); }
+.periode-card .periode-card-action { position: relative; z-index: 2; }
+/* Menu aksi yang terbuka tampil di atas kartu berikutnya. */
+.periode-card:has(.dropdown-menu.show) { z-index: 3; }
+
+/* Rincian harga & ketentuan zakat di kartu periode: tombol Detail (<details>) membuka daftar; nama & keterangan di kiri, harga rata kanan. */
 .ketentuan-detail > summary {
   display: inline-flex;
   align-items: center;
@@ -419,4 +427,17 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
 .app-map-lg {
   height: 65vh;
   min-height: 320px;
+}
+
+/* Area masjid: teks, isian, dan tombol lebih besar (semua ukuran template memakai rem) karena banyak petugas berusia lanjut. */
+.app-teks-besar { font-size: 112.5%; }
+
+/* Daftar tugas di dashboard masjid: di HP tombolnya selebar layar. */
+.tugas-isi { flex: 1 1 14rem; min-width: 0; }
+@media (max-width: 575.98px) {
+  .tugas-isi { flex-basis: calc(100% - 5rem); }
+  .tugas-tombol { width: 100%; }
+  /* Tab periode membagi rata lebar layar. */
+  .periode-tab { width: 100%; }
+  .periode-tab .nav-item { flex: 1 1 0; }
 }

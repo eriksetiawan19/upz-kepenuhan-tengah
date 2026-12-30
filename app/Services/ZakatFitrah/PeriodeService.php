@@ -3,7 +3,6 @@
 namespace App\Services\ZakatFitrah;
 
 use App\Exceptions\AppException;
-use App\Helpers\FunctionHelper;
 use App\Helpers\LogHelper;
 use App\Helpers\SecurityHelper;
 use App\Models\Asnaf;
@@ -11,15 +10,43 @@ use App\Models\Periode;
 use App\Models\KetentuanZakat;
 use App\Models\Pelaporan;
 use App\Models\PelaporanFitrah;
-use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Yajra\DataTables\Facades\DataTables;
 
 /** Periode zakat fitrah. Status (belum dibuka / dibuka / ditutup) otomatis dari tanggal buka & tutup. */
 class PeriodeService
 {
     const DEFAULT_RICE_PER_PERSON = 2.5;
+
+    /** Periode dari ?periode= (404 bila tidak ada); kosong = yang sedang dibuka, atau yang terbaru. Null bila belum ada periode. */
+    public function selected(?string $encoded, bool $termasukBelumDibuka = true): ?Periode
+    {
+        $semua = $this->visible(Periode::orderByDesc('tahun_hijriah')->get(), $termasukBelumDibuka);
+
+        return $encoded
+            ? $semua->firstWhere('id', SecurityHelper::decodeOrFail($encoded)) ?? abort(404)
+            : $semua->first(fn($row) => $row->status === Periode::STATUS_OPEN) ?? $semua->first();
+    }
+
+    /** Daftar periode untuk kartu beserta jumlah laporannya. $masjidId diisi = hanya laporan masjid itu, tanpa periode yang belum dibuka. */
+    public function cards(?int $masjidId = null): Collection
+    {
+        $jumlah = fn(?string $status = null) => fn($query) => $query
+            ->when($masjidId, fn($q) => $q->where('masjid_id', $masjidId))
+            ->when($status, fn($q) => $q->where('status', $status));
+
+        return $this->visible(Periode::with('ketentuan')->withCount([
+            'pelaporan' => $jumlah(),
+            'pelaporan as menunggu_count' => $jumlah(Pelaporan::STATUS_SUBMITTED),
+            'pelaporan as terverifikasi_count' => $jumlah(Pelaporan::STATUS_VERIFIED),
+        ])->orderByDesc('tahun_hijriah')->get(), $masjidId === null);
+    }
+
+    private function visible(Collection $daftar, bool $termasukBelumDibuka): Collection
+    {
+        return $termasukBelumDibuka ? $daftar : $daftar->reject(fn($row) => $row->status === Periode::STATUS_UPCOMING);
+    }
 
     public function formData($id): array
     {
@@ -158,76 +185,5 @@ class PeriodeService
             $periode->delete();
             LogHelper::delete('Deleted period ' . $periode->name, $old);
         });
-    }
-
-    public function datatable(Request $request)
-    {
-        $query = Periode::query()
-            ->select('id', 'tahun_hijriah', 'tanggal_buka', 'tanggal_tutup', 'takaran_beras', 'harga_padi')
-            ->with('ketentuan');
-
-        if (empty($request->input('order'))) {
-            $query->orderByDesc('tahun_hijriah');
-        }
-        if ($request->filled('status')) {
-            $query->withStatus($request->input('status'));
-        }
-
-        $auth = auth()->user();
-        $canEdit = $auth->can('periode.edit');
-        $canDelete = $auth->can('periode.delete');
-
-        return DataTables::eloquent($query)
-            ->editColumn('id', fn($row) => SecurityHelper::encode($row->id))
-            ->addColumn('name', fn($row) => $row->name)
-            ->addColumn('status', fn($row) => $row->status)
-            // Rentang tanggal antar periode tidak bertumpuk, jadi urutan tanggal = urutan status.
-            ->orderColumn('status', 'tanggal_buka $1')
-            ->editColumn('tanggal_buka', fn($row) => FunctionHelper::dateFormatter($row->tanggal_buka))
-            ->editColumn('tanggal_tutup', fn($row) => FunctionHelper::dateFormatter($row->tanggal_tutup))
-            ->addColumn('ketentuan_list', fn($row) => $this->ketentuanList($row))
-            ->removeColumn('ketentuan')
-            ->addColumn('dropdown_item', function ($row) use ($canEdit, $canDelete) {
-                $html = '';
-                if ($canEdit) {
-                    $html .= FunctionHelper::renderDropdownMenuItem('edit-data');
-                }
-                if ($canDelete && $row->status === Periode::STATUS_UPCOMING) {
-                    $html .= FunctionHelper::renderDropdownMenuItem('delete-data');
-                }
-
-                return $html;
-            })
-            ->setRowAttr(['data-id' => fn($row) => SecurityHelper::encode($row->id)])
-            ->addIndexColumn()
-            ->rawColumns(['ketentuan_list', 'dropdown_item'])
-            ->make(true);
-    }
-
-    /** Isi kolom ketentuan: takaran beras, jumlah ketentuan, dan tombol Detail yang membuka daftarnya (gaya .ketentuan-detail & .ketentuan-list di app.css). */
-    private function ketentuanList(Periode $periode): string
-    {
-        $summary = '<div>' . FunctionHelper::numberFormatter($periode->takaran_beras) . ' kg/jiwa'
-            . ' <span class="text-muted">· ' . $periode->ketentuan->count() . ' ketentuan</span></div>';
-        if ($periode->ketentuan->isEmpty()) {
-            return $summary;
-        }
-
-        return $summary
-            . '<details class="ketentuan-detail"><summary><i class="ph ph-caret-down"></i>Detail</summary>'
-            . '<div class="ketentuan-list">' . $periode->ketentuan->map(fn($ketentuan) => '<div class="ketentuan-list-item">'
-            . '<div class="ketentuan-list-info"><div class="fw-semibold">' . e($ketentuan->name) . '</div>'
-            . ($ketentuan->description ? '<div class="text-muted small">' . e($ketentuan->description) . '</div>' : '')
-            . '</div>'
-            . '<div class="ketentuan-list-price"><div class="fw-semibold">' . FunctionHelper::moneyFormatter($periode->pricePerPerson($ketentuan)) . '/jiwa</div>'
-            . '<div class="text-muted small">' . FunctionHelper::moneyFormatter($ketentuan->harga_per_kg) . '/kg</div></div>'
-            . '</div>')->join('')
-            . $this->hargaItem('Padi', $periode->harga_padi, 'gantang') . '</div></details>';
-    }
-
-    private function hargaItem(string $label, int $harga, string $satuan): string
-    {
-        return '<div class="ketentuan-list-item"><div class="ketentuan-list-info fw-semibold">' . $label . '</div>'
-            . '<div class="ketentuan-list-price fw-semibold">' . ($harga ? FunctionHelper::moneyFormatter($harga) . "/$satuan" : 'Belum diisi') . '</div></div>';
     }
 }

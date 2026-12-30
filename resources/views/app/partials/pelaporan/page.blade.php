@@ -2,11 +2,13 @@
     Halaman laporan zakat, dipakai pengurus (/u/pelaporan) dan petugas masjid (/m/pelaporan).
     $pengurus       → true: kolom & filter masjid, verifikasi, input atas nama masjid
     $datatableRoute → nama route datatable
-    Dari controller: $periode (yang sedang dibuka, atau null), $periodeOptions, $filterPeriode.
+    Dari controller: $periode (yang dibuka halamannya, null bila belum ada), $tugas (hanya masjid).
 --}}
 @use('App\Models\Pelaporan')
+@use('App\Models\Periode')
 @php
-    $canCreate = $periode && (!$pengurus || auth()->user()->can("$permission.create"));
+    $statuses = $pengurus ? Pelaporan::STATUSES : Pelaporan::STATUSES_MASJID;
+    $canCreate = $periode?->status === Periode::STATUS_OPEN && (!$pengurus || auth()->user()->can("$permission.create"));
 // Kartu ringkasan: [kunci nilai, judul, [keterangan => kunci]]; kunci = isi `ringkasan` dari datatable.
     $ringkasan = [
         ['fitrah', 'Zakat Fitrah', ['' => 'jiwa']],
@@ -18,12 +20,23 @@
 @if (session('error'))
     <div class="alert app-soft-danger mb-3">{{ session('error') }}</div>
 @endif
-@if ($periode)
-    <div class="alert app-soft-success mb-3">
-        <strong>{{ $periode->name }}</strong> sedang dibuka sampai {{ FunctionHelper::dateFormatter($periode->tanggal_tutup) }}.
-    </div>
-@else
+@if (!$periode)
     <div class="alert app-soft-warning mb-3">Belum ada periode yang dibuka, laporan belum bisa diisi.</div>
+@else
+    @include('app.partials.periode.header', ['tab' => 'pelaporan'])
+    @if ($periode->status !== Periode::STATUS_OPEN)
+        <div class="alert app-soft-warning mb-3">{{ $periode->status === Periode::STATUS_CLOSED ? 'Periode ini sudah ditutup, laporan tidak bisa diisi atau diedit lagi.' : 'Periode ini belum dibuka, laporan belum bisa diisi.' }}</div>
+    @endif
+@if ($tugas['perluDiperbaiki'] ?? 0)
+    <div class="alert app-soft-danger mb-3"><strong>{{ $tugas['perluDiperbaiki'] }} laporan perlu diperbaiki.</strong> Tekan tombol <strong>Perbaiki</strong> di tabel bawah untuk melihat catatan UPZ dan mengirim ulang.</div>
+@endif
+@if ($tugas['belumDikirim'] ?? 0)
+    <div class="alert app-soft-warning mb-3"><strong>{{ $tugas['belumDikirim'] }} laporan belum dikirim.</strong> Tekan tombol <strong>Kirim ke UPZ</strong> di tabel bawah bila isinya sudah benar.</div>
+@endif
+@if ($tugas['isiPenerima'] ?? false)
+    <div class="alert app-soft-warning mb-3">
+        <strong>Jumlah penerima asnaf belum diisi.</strong> Isi di tab <a href="{{ route('masjid.pembagian.index', ['periode' => SecurityHelper::encode($periode->id, false)]) }}" class="fw-semibold text-reset text-decoration-underline">Asnaf</a> agar penerima di masjid ini ikut mendapat bagian.
+    </div>
 @endif
 
 <div class="row g-3 mb-3">
@@ -46,9 +59,11 @@
     <div class="card-body">
         <div class="mb-4">
             @if ($canCreate)
-                <a href="{{ route("$routePrefix.create") }}" class="btn btn-primary btn-sm"><i class="ph ph-plus"></i>Tambah Laporan</a>
+                <a href="{{ route("$routePrefix.create") }}" class="btn btn-primary {{ $pengurus ? 'btn-sm' : 'btn-lg' }}"><i class="ph ph-plus"></i>Tambah Laporan</a>
             @endif
-            <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
+            @if ($pengurus)
+                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
+            @endif
         </div>
         <div class="row g-3 align-items-center">
             @if ($pengurus)
@@ -60,26 +75,27 @@
                 </div>
             @endif
             <div class="col-sm-6 col-lg-3">
-                <x-form-select id="filter_periode" :options="$periodeOptions" :value="$filterPeriode" placeholder="Semua periode" size="sm" bare />
-            </div>
-            <div class="col-sm-6 col-lg-3">
-                <x-form-select id="filter_status" :options="Pelaporan::STATUSES" placeholder="Semua status" size="sm" bare />
+                <x-form-select id="filter_status" :options="$statuses" placeholder="Semua status" size="sm" bare />
             </div>
         </div>
     </div>
     <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_pelaporan">
         <thead>
             <tr>
-                <th style="width: 3rem">No</th>
                 @if ($pengurus)
+                    <th style="width: 3rem">No</th>
                     <th>Masjid</th>
                 @endif
-                <th>Tahap</th>
-                <th>Tanggal</th>
+                <th>{{ $pengurus ? 'Tahap' : 'Laporan' }}</th>
+                @if ($pengurus)
+                    <th>Tanggal</th>
+                @endif
                 <th>Zakat Fitrah</th>
                 <th>Zakat Mal</th>
                 <th>Total Nilai</th>
-                <th>Status</th>
+                @if ($pengurus)
+                    <th>Status</th>
+                @endif
                 <th class="text-end">Aksi</th>
             </tr>
         </thead>
@@ -116,7 +132,7 @@
 @endpush
 @push('script')
     <script>
-        var pelaporanStatuses = @json(Pelaporan::STATUSES);
+        var pelaporanStatuses = @json($statuses);
         var pelaporanStatusVariants = {
             draft: 'gray',
             submitted: 'warning',
@@ -129,7 +145,25 @@
             return nilai + '<div class="text-muted small fw-normal">' + keterangan + '</div>';
         }
 
-        // Ringkasan mengikuti filter periode, masjid, dan status.
+        function pelaporanStatus(status) {
+            return generateBadge(pelaporanStatuses[status] || status, pelaporanStatusVariants[status], true);
+        }
+
+        // Masjid: langkah berikutnya tampil sebagai tombol, tidak tersembunyi di menu titik tiga.
+        function pelaporanTombol(row) {
+            @if ($pengurus)
+                return '';
+            @else
+                var $menu = $('<div>').html(row.dropdown_item);
+                if (!$menu.find('.submit-data').length) return '';
+                if (row.status === 'returned') {
+                    return '<br><a class="btn btn-primary btn-sm mt-2" href="' + $menu.find('a[href$="/edit"]').attr('href') + '"><i class="ph ph-pencil-simple"></i>Perbaiki</a>';
+                }
+                return '<br><button type="button" class="btn btn-primary btn-sm mt-2 submit-data" data-id="' + row.id + '"><i class="ph ph-paper-plane-tilt"></i>Kirim ke UPZ</button>';
+            @endif
+        }
+
+        // Ringkasan mengikuti filter masjid dan status.
         $('#tabel_pelaporan').on('xhr.dt', function(e, settings, json) {
             $.each((json && json.ringkasan) || {}, function(key, value) {
                 $('#ringkasan_' + key).text(value);
@@ -140,22 +174,22 @@
             ajax: {
                 url: '{{ route($datatableRoute) }}',
                 data: function(d) {
-                    d.periode = $('#filter_periode').val();
+                    d.periode = '{{ SecurityHelper::encode($periode->id, false) }}';
                     d.status = $('#filter_status').val();
                     d.masjid = $('#filter_masjid').val() || '';
                 }
             },
             searchInput: '#datatable_search',
-            columnToggle: true,
+            columnToggle: {{ $pengurus ? 'true' : 'false' }},
             columnToggleTarget: '#datatable_columns',
-            columns: [{
-                    data: 'DT_RowIndex',
-                    orderable: false,
-                    searchable: false,
-                    className: 'text-muted'
-                },
+            columns: [
                 @if ($pengurus)
                     {
+                        data: 'DT_RowIndex',
+                        orderable: false,
+                        searchable: false,
+                        className: 'text-muted'
+                    }, {
                         data: 'masjid_name',
                         orderable: false,
                         className: 'fw-semibold'
@@ -163,13 +197,22 @@
                 @endif {
                     data: 'tahap',
                     searchable: false,
-                    render: function(data) {
-                        return 'Tahap ' + data;
+                    responsivePriority: 1,
+                    render: function(data, type, row) {
+                        @if ($pengurus)
+                            return 'Tahap ' + data;
+                        @else
+                            // Tanggal, status, dan tombolnya digabung di sini agar tetap terlihat di layar HP.
+                            return '<div class="d-inline-block align-middle"><div class="fw-semibold">Tahap ' + data + '</div><div class="text-muted small">' + row.tanggal + '</div>' + pelaporanStatus(row.status) + pelaporanTombol(row) + '</div>';
+                        @endif
                     }
-                }, {
-                    data: 'tanggal',
-                    searchable: false
-                }, {
+                },
+                @if ($pengurus)
+                    {
+                        data: 'tanggal',
+                        searchable: false
+                    },
+                @endif {
                     data: 'fitrah_nilai',
                     orderable: false,
                     searchable: false,
@@ -184,20 +227,23 @@
                     data: 'total',
                     orderable: false,
                     searchable: false,
+                    responsivePriority: 3,
                     className: 'fw-semibold',
                     render: function(data, type, row) {
                         return pelaporanCell(data, 'Tunai ' + row.uang_tunai);
                     }
-                }, {
-                    data: 'status',
-                    searchable: false,
-                    render: function(data) {
-                        return generateBadge(pelaporanStatuses[data] || data, pelaporanStatusVariants[data], true);
-                    }
-                }, {
+                },
+                @if ($pengurus)
+                    {
+                        data: 'status',
+                        searchable: false,
+                        render: pelaporanStatus
+                    },
+                @endif {
                     data: 'dropdown_item',
                     orderable: false,
                     searchable: false,
+                    responsivePriority: 2,
                     className: 'text-end',
                     render: function(data) {
                         return data ? generateDropdown(data) : '';
@@ -206,9 +252,18 @@
             ],
         });
 
-        $('#filter_periode, #filter_status, #filter_masjid').on('change', function() {
+        $('#filter_status, #filter_masjid').on('change', function() {
             reloadAjaxDataTable('#tabel_pelaporan', true);
         });
+
+        // Masjid memuat ulang halaman agar pengingat di atas tabel ikut berubah.
+        function reloadPelaporan() {
+            @if ($pengurus)
+                reloadAjaxDataTable('#tabel_pelaporan');
+            @else
+                window.location.reload();
+            @endif
+        }
 
         function changePelaporanStatus(urlPattern, id, confirm) {
             ajaxPostData({
@@ -216,7 +271,7 @@
                 method: 'PUT',
                 confirm: confirm,
                 onSuccess: function() {
-                    reloadAjaxDataTable('#tabel_pelaporan');
+                    reloadPelaporan();
                 }
             });
         }
@@ -226,7 +281,7 @@
             editSelector: null,
             deleteUrlPattern: '{{ route("$routePrefix.destroy", ':id') }}',
             onSuccessProcess: function() {
-                reloadAjaxDataTable('#tabel_pelaporan');
+                reloadPelaporan();
             },
             customActions: [{
                     selector: '.detail-data',
@@ -261,7 +316,7 @@
                                 url: '{{ route("$routePrefix.return", ':id') }}'.replace(':id', id),
                                 onSuccess: function() {
                                     $('#modal_return').modal('hide');
-                                    reloadAjaxDataTable('#tabel_pelaporan');
+                                    reloadPelaporan();
                                 }
                             });
                         }
@@ -271,9 +326,9 @@
                         selector: '.submit-data',
                         handler: function(el, id) {
                             changePelaporanStatus('{{ route("$routePrefix.submit", ':id') }}', id, {
-                                title: 'Ajukan laporan?',
-                                text: 'Setelah diajukan, laporan tidak bisa diubah kecuali dikembalikan oleh UPZ.',
-                                confirmText: 'Ya, ajukan'
+                                title: 'Kirim laporan ke UPZ?',
+                                text: 'Setelah dikirim, laporan tidak bisa diubah kecuali dikembalikan oleh UPZ.',
+                                confirmText: 'Ya, kirim'
                             });
                         }
                     }
@@ -282,3 +337,4 @@
         });
     </script>
 @endpush
+@endif

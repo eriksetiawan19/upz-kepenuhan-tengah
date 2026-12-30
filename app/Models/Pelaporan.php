@@ -36,6 +36,14 @@ class Pelaporan extends Model
         self::STATUS_RETURNED => 'Dikembalikan',
     ];
 
+    /** Label status di halaman masjid: bahasa sehari-hari, menjawab "laporan saya sudah sampai mana?". */
+    const STATUSES_MASJID = [
+        self::STATUS_DRAFT => 'Belum Dikirim',
+        self::STATUS_SUBMITTED => 'Sedang Diperiksa UPZ',
+        self::STATUS_VERIFIED => 'Diterima UPZ',
+        self::STATUS_RETURNED => 'Perlu Diperbaiki',
+    ];
+
     /** Status yang boleh diedit/dihapus, per pihak. Laporan terverifikasi terkunci untuk keduanya. */
     const EDITABLE_MASJID = [self::STATUS_DRAFT, self::STATUS_RETURNED];
     const EDITABLE_PENGURUS = [self::STATUS_SUBMITTED, self::STATUS_RETURNED];

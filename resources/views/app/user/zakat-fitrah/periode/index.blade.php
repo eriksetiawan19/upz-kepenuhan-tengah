@@ -1,37 +1,13 @@
-@use('App\Models\Periode')
 <x-app-layout :web="$web">
-    <div class="card">
-        <div class="card-body">
-            <div class="mb-4">
-                @can("$permission.create")
-                    <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Periode</button>
-                @endcan
-                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
-            </div>
-            <div class="row g-3 align-items-center">
-                <div class="col-lg-3">
-                    <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="Cari di sini..." />
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                    <x-form-select id="filter_status" :options="Periode::STATUSES" placeholder="Semua status" size="sm" bare />
-                </div>
-            </div>
-        </div>
-        <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_periode">
-            <thead>
-                <tr>
-                    <th style="width: 3rem">No</th>
-                    <th>Periode</th>
-                    <th>Buka Input</th>
-                    <th>Tutup Input</th>
-                    <th>Ketentuan Zakat</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
-                </tr>
-            </thead>
-        </table>
-    </div>
+    @can("$permission.create")
+        <x-slot:actions>
+            <button type="button" class="btn btn-primary btn-sm" id="btn_add"><i class="ph ph-plus"></i>Tambah Periode</button>
+        </x-slot:actions>
+    @endcan
 
+    @include('app.partials.periode.cards')
+
+    @canany(["$permission.create", "$permission.edit", "$permission.delete"])
     <x-modal-form modalId="modal_form" formId="form_data" title="Periode" size="modal-xl modal-dialog-scrollable">
         <div class="row gx-5">
             <div class="col-xl-4">
@@ -87,74 +63,8 @@
         </div>
     </template>
 
-    @push('css_plugin')
-        <link rel="stylesheet" href="{{ asset('assets/plugins/custom/datatables/datatables.bundle.css') }}" />
-    @endpush
-    @push('js_plugin')
-        <script src="{{ asset('assets/plugins/custom/datatables/datatables.bundle.js') }}"></script>
-    @endpush
     @push('script')
         <script>
-            var periodeStatuses = @json(Periode::STATUSES);
-            var periodeStatusVariants = {
-                upcoming: 'warning',
-                open: 'success',
-                closed: 'danger'
-            };
-
-            initAjaxDataTable('#tabel_periode', {
-                ajax: {
-                    url: '{{ route(FunctionHelper::routeDatatable($routePrefix)) }}',
-                    data: function(d) {
-                        d.status = $('#filter_status').val();
-                    }
-                },
-                searchInput: '#datatable_search',
-                columnToggle: true,
-                columnToggleTarget: '#datatable_columns',
-                columns: [{
-                    data: 'DT_RowIndex',
-                    orderable: false,
-                    searchable: false,
-                    className: 'text-muted'
-                }, {
-                    // Cari & urut memakai tahun Hijriah; yang tampil nama periode.
-                    data: 'tahun_hijriah',
-                    className: 'fw-semibold',
-                    render: function(data, type, row) {
-                        return row.name;
-                    }
-                }, {
-                    data: 'tanggal_buka',
-                    searchable: false
-                }, {
-                    data: 'tanggal_tutup',
-                    searchable: false
-                }, {
-                    data: 'ketentuan_list',
-                    orderable: false,
-                    searchable: false
-                }, {
-                    data: 'status',
-                    searchable: false,
-                    render: function(data) {
-                        return generateBadge(periodeStatuses[data] || data, periodeStatusVariants[data], true);
-                    }
-                }, {
-                    data: 'dropdown_item',
-                    orderable: false,
-                    searchable: false,
-                    className: 'text-end',
-                    render: function(data) {
-                        return data ? generateDropdown(data) : '';
-                    }
-                }],
-            });
-
-            $('#filter_status').on('change', function() {
-                reloadAjaxDataTable('#tabel_periode', true);
-            });
-
             function fillPeriodeForm(data) {
                 $('#tahun_hijriah').val(data.tahun_hijriah).trigger('change');
                 setInputNumeric('takaran_beras_display', data.takaran_beras);
@@ -237,9 +147,10 @@
                     setDateValue('#tanggal_tutup', data.tanggal_tutup);
                 },
                 onSuccessProcess: function() {
-                    reloadAjaxDataTable('#tabel_periode');
+                    window.location.reload();
                 },
             });
         </script>
     @endpush
+    @endcanany
 </x-app-layout>

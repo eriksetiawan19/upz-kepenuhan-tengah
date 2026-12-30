@@ -11,12 +11,14 @@ use App\Http\Requests\User\ZakatFitrah\PelaporanRequest;
 use App\Http\Requests\User\ZakatFitrah\ReturnPelaporanRequest;
 use App\Models\Pelaporan;
 use App\Services\ZakatFitrah\PelaporanService;
+use Illuminate\Http\Request;
 
 /** Laporan zakat semua masjid: verifikasi, dan input atas nama masjid. */
 class PelaporanController extends Controller
 {
     protected $module = 'zakat_fitrah';
     protected $prefix = 'pelaporan';
+    protected $page = 'periode';
     protected $title = 'Pelaporan Zakat';
 
     public function __construct(private PelaporanService $service)
@@ -24,9 +26,9 @@ class PelaporanController extends Controller
         parent::__construct();
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        return view(ConstantsHelper::VIEW_USER_FOLDER . 'zakat-fitrah.pelaporan.index', $this->service->pageData());
+        return view(ConstantsHelper::VIEW_USER_FOLDER . 'zakat-fitrah.pelaporan.index', $this->service->pageData($request->string('periode')->toString()));
     }
 
     public function create()
@@ -51,7 +53,7 @@ class PelaporanController extends Controller
         return view('app.partials.pelaporan.form', $data + [
             'encodedId' => $id,
             'pengurus' => true,
-            'web' => ['title' => $id === null ? 'Tambah Laporan' : 'Edit Laporan', 'page' => $this->prefix],
+            'web' => ['title' => $id === null ? 'Tambah Laporan' : 'Edit Laporan', 'page' => $this->page],
         ]);
     }
 

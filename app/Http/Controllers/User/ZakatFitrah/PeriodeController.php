@@ -24,7 +24,7 @@ class PeriodeController extends Controller
 
     public function index()
     {
-        return view($this->viewFolder . 'index', ['yearOptions' => $this->service->yearOptions()]);
+        return view($this->viewFolder . 'index', ['yearOptions' => $this->service->yearOptions(), 'daftarPeriode' => $this->service->cards()]);
     }
 
     /** Isian awal form tambah. */

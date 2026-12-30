@@ -13,7 +13,6 @@ Route::controller(MasterController::class)->prefix('master')->name('master.')->g
 });
 
 Route::controller(ZakatFitrahController::class)->prefix('zakat-fitrah')->name('zakat_fitrah.')->group(function () {
-    Route::post('periode', 'periode')->name('periode')->middleware('permission:periode.view');
     Route::post('pelaporan', 'pelaporan')->name('pelaporan')->middleware('permission:pelaporan.view');
 });
 

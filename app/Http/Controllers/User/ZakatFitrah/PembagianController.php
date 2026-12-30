@@ -16,6 +16,7 @@ class PembagianController extends Controller
 {
     protected $module = 'zakat_fitrah';
     protected $prefix = 'pembagian';
+    protected $page = 'periode';
     protected $title = 'Pembagian Asnaf';
 
     public function __construct(private PembagianService $service)

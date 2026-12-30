@@ -97,6 +97,40 @@ class PelaporanTest extends TestCase
         $this->assertSame(1, Pelaporan::latest('id')->first()->tahap);
     }
 
+    public function test_petugas_can_save_and_send_in_one_step(): void
+    {
+        $this->asPetugas()->post('/m/pelaporan?kirim=1', $this->data())->assertOk()->assertJsonPath('message', 'Laporan sudah terkirim ke UPZ');
+        $terkirim = Pelaporan::firstOrFail();
+        $this->assertSame(Pelaporan::STATUS_SUBMITTED, $terkirim->status);
+        $this->assertNotNull($terkirim->diajukan_at);
+        $this->asPetugas()->put($this->url('m', $terkirim), $this->data())->assertStatus(409);
+
+        // Laporan yang dikembalikan: disimpan dulu tetap "dikembalikan", dikirim menjadi diajukan.
+        $kembali = $this->pelaporan(Pelaporan::STATUS_RETURNED, ['tahap' => 2]);
+        $this->asPetugas()->put($this->url('m', $kembali), $this->data())->assertOk();
+        $this->assertSame(Pelaporan::STATUS_RETURNED, $kembali->fresh()->status);
+        $this->asPetugas()->put($this->url('m', $kembali, '?kirim=1'), $this->data())->assertOk();
+        $this->assertSame(Pelaporan::STATUS_SUBMITTED, $kembali->fresh()->status);
+    }
+
+    public function test_dashboard_shows_what_to_do_next(): void
+    {
+        $buka = fn() => $this->asPetugas()->get('/m/dashboard')->assertOk();
+        $buka()->assertSee('Isi Laporan')->assertSee('Isi jumlah penerima zakat');
+
+        // Laporan masjid lain tidak dihitung.
+        $this->pelaporan(Pelaporan::STATUS_RETURNED, ['masjid_id' => Masjid::factory()->create()->id]);
+        $draft = $this->pelaporan(Pelaporan::STATUS_DRAFT);
+        $buka()->assertSee('1 laporan sudah disimpan tapi belum dikirim ke UPZ')->assertDontSee('perlu diperbaiki');
+        $draft->forceFill(['status' => Pelaporan::STATUS_RETURNED])->save();
+        $buka()->assertSee('1 laporan dikembalikan UPZ dan perlu diperbaiki');
+        $draft->forceFill(['status' => Pelaporan::STATUS_SUBMITTED])->save();
+        $buka()->assertSee('1 laporan sudah dikirim')->assertSee('Tambah Laporan');
+
+        $this->travelTo($this->periode->tanggal_tutup->addDay());
+        $buka()->assertSee('tidak ada yang perlu diisi')->assertDontSee('Yang perlu dikerjakan');
+    }
+
     public function test_validation(): void
     {
         $post = fn(array $changes) => $this->asPetugas()->post('/m/pelaporan', $this->data($changes))->assertStatus(422);
@@ -125,7 +159,7 @@ class PelaporanTest extends TestCase
         $data = $this->data();
         $this->travelTo($this->periode->tanggal_tutup->addDay());
 
-        $this->asPetugas()->get('/m/pelaporan')->assertOk()->assertSee('Belum ada periode yang dibuka')->assertDontSee('Tambah Laporan');
+        $this->asPetugas()->get('/m/pelaporan')->assertOk()->assertSee('Periode ini sudah ditutup')->assertDontSee('Tambah Laporan');
         $this->asPetugas()->get('/m/pelaporan/create')->assertRedirect('/m/pelaporan')->assertSessionHas('error');
         $this->asPetugas()->get($this->url('m', $draft, '/edit'))->assertRedirect('/m/pelaporan');
         $this->asPetugas()->post('/m/pelaporan', $data)->assertStatus(409);

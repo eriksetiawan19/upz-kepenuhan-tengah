@@ -1,4 +1,4 @@
-{{-- Dari PembagianService::pageData(): $periode (null bila belum ada), $periodeOptions, $hasil (lihat calculate()). --}}
+{{-- Dari PembagianService::pageData(): $periode (null bila belum ada), $hasil (lihat calculate()). --}}
 <x-app-layout :web="$web">
     @if (!$periode)
         <div class="alert app-soft-warning">Belum ada periode. Buat periode dulu di menu Periode.</div>
@@ -10,11 +10,12 @@
             $canEdit = !$ditetapkan && auth()->user()->can("$permission.edit");
             $canFinalize = auth()->user()->can("$permission.finalize");
             $periodeId = SecurityHelper::encode($periode->id);
+            $belumIsi = $hasil['masjid']->filter(fn($row) => !$ditetapkan && !$row['jumlah']->sum())->pluck('name');
             $asnafForm = $hasil['asnaf']->map(
                 fn($row) => ['id' => SecurityHelper::encode($row['id'])] + Arr::only($row, ['name', 'persen_fitrah', 'persen_mal', 'persen_voucher']),
             );
         @endphp
-        @include('app.partials.pembagian.filter-periode')
+        @include('app.partials.periode.header', ['tab' => 'pembagian'])
 
         @if ($ditetapkan)
             <div class="alert app-soft-success mb-3">Pembagian <strong>sudah ditetapkan</strong> pada {{ FunctionHelper::dateTimeFormatter($ditetapkan) }} dan bisa dilihat masjid.</div>
@@ -25,6 +26,12 @@
                     <div class="mt-1"><strong>{{ $hasil['menunggu'] }} laporan</strong> masih menunggu verifikasi.</div>
                 @endif
             </div>
+            @if ($belumIsi->isNotEmpty())
+                <div class="alert app-soft-warning mb-3">
+                    <strong>{{ $belumIsi->count() }} masjid belum mengisi jumlah penerima:</strong> {{ $belumIsi->join(', ') }}.
+                    <div class="mt-1">Bila pembagian ditetapkan sekarang, penerima di masjid tersebut tidak mendapat bagian.</div>
+                </div>
+            @endif
         @endif
 
         <div class="row g-3 mb-3">
@@ -289,7 +296,7 @@
                             method: 'PUT',
                             confirm: {
                                 title: 'Tetapkan pembagian?',
-                                text: 'Persentase, jumlah penerima, dan laporan yang sudah diverifikasi akan terkunci, dan masjid bisa melihat hasilnya.',
+                                text: '{{ $belumIsi->isNotEmpty() ? $belumIsi->count() . ' masjid belum mengisi jumlah penerima. ' : '' }}Persentase, jumlah penerima, dan laporan yang sudah diverifikasi akan terkunci, dan masjid bisa melihat hasilnya.',
                                 confirmText: 'Ya, tetapkan'
                             },
                             onSuccess: reloadPembagian

@@ -14,8 +14,11 @@ use Illuminate\Http\Request;
 /** Laporan zakat milik masjid yang login. */
 class PelaporanController extends Controller
 {
+    private const MSG_TERKIRIM = 'Laporan sudah terkirim ke UPZ';
+
     protected $module = 'masjid';
     protected $prefix = 'pelaporan';
+    protected $page = 'periode';
     protected $title = 'Pelaporan Zakat';
 
     public function __construct(private PelaporanService $service)
@@ -23,9 +26,9 @@ class PelaporanController extends Controller
         parent::__construct();
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        return view(ConstantsHelper::VIEW_MASJID_FOLDER . 'pelaporan.index', $this->service->pageData());
+        return view(ConstantsHelper::VIEW_MASJID_FOLDER . 'pelaporan.index', $this->service->pageData($request->string('periode')->toString()));
     }
 
     public function datatable(Request $request)
@@ -55,7 +58,7 @@ class PelaporanController extends Controller
         return view('app.partials.pelaporan.form', $data + [
             'encodedId' => $id,
             'pengurus' => false,
-            'web' => ['title' => $id === null ? 'Tambah Laporan' : 'Edit Laporan', 'page' => $this->prefix],
+            'web' => ['title' => $id === null ? 'Tambah Laporan' : 'Edit Laporan', 'page' => $this->page],
         ]);
     }
 
@@ -70,23 +73,23 @@ class PelaporanController extends Controller
 
     public function store(PelaporanRequest $request)
     {
-        $this->service->create($request->validated());
+        $this->service->create($request->validated(), $request->boolean('kirim'));
 
-        return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_ADD);
+        return ResponseHelper::successResponse($request->boolean('kirim') ? self::MSG_TERKIRIM : ConstantsHelper::MSG_SUCCESS_ADD);
     }
 
     public function update(PelaporanRequest $request, $id)
     {
-        $this->service->update(SecurityHelper::decodeOrFail($id), $request->validated());
+        $this->service->update(SecurityHelper::decodeOrFail($id), $request->validated(), $request->boolean('kirim'));
 
-        return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_EDIT);
+        return ResponseHelper::successResponse($request->boolean('kirim') ? self::MSG_TERKIRIM : ConstantsHelper::MSG_SUCCESS_EDIT);
     }
 
     public function submit($id)
     {
         $this->service->submit(SecurityHelper::decodeOrFail($id));
 
-        return ResponseHelper::successResponse('Laporan berhasil diajukan');
+        return ResponseHelper::successResponse(self::MSG_TERKIRIM);
     }
 
     public function destroy($id)

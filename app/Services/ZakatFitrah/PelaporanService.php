@@ -22,18 +22,12 @@ class PelaporanService
 {
     const MSG_NO_OPEN_PERIODE = 'Belum ada periode yang dibuka, laporan belum bisa diisi.';
 
-    /** Data halaman daftar: periode yang sedang dibuka (null bila tidak ada) dan pilihan periode. */
-    public function pageData(): array
-    {
-        $aktif = Periode::withStatus(Periode::STATUS_OPEN)->first();
-        $semua = Periode::orderByDesc('tahun_hijriah')->get();
-        $terpilih = $aktif ?? $semua->first();
+    public function __construct(private PeriodeService $periodeService) {}
 
-        return [
-            'periode' => $aktif,
-            'periodeOptions' => $semua->mapWithKeys(fn($row) => [SecurityHelper::encode($row->id, false) => $row->name])->all(),
-            'filterPeriode' => $terpilih ? SecurityHelper::encode($terpilih->id, false) : null,
-        ];
+    /** Data halaman daftar. Periode yang belum dibuka tidak ditampilkan ke masjid. */
+    public function pageData(?string $encodedPeriode, bool $termasukBelumDibuka = true): array
+    {
+        return ['periode' => $this->periodeService->selected($encodedPeriode, $termasukBelumDibuka)];
     }
 
     /** Data halaman isian. $id null = laporan baru. Ditolak bila laporan tidak boleh diedit atau tidak ada periode yang dibuka. */

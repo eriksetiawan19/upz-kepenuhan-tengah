@@ -8,6 +8,7 @@ use App\Models\Pelaporan;
 use App\Models\PetugasMasjid;
 use App\Models\Periode;
 use App\Models\KetentuanZakat;
+use App\Services\ZakatFitrah\PeriodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -45,12 +46,14 @@ class PeriodeTest extends TestCase
         $periode = Periode::factory()->create();
 
         $this->actingAs($this->makeUser('Operator'));
-        $this->get('/u/periode')->assertForbidden();
+        // Operator boleh membuka kartu periode (pintu masuk pelaporan & pembagian), tapi tidak mengelolanya.
+        $this->get('/u/periode')->assertOk()->assertSee('"page":"periode"', false)->assertSee('/u/pelaporan?periode=', false)
+            ->assertDontSee('Tambah Periode')->assertDontSee('edit-data')->assertDontSee('form_data');
+        $this->ajax()->get($this->url($periode))->assertForbidden();
         $this->ajax()->get('/u/periode/defaults')->assertForbidden();
         $this->ajax()->post('/u/periode', self::DATA)->assertForbidden();
         $this->ajax()->put($this->url($periode), self::DATA)->assertForbidden();
         $this->ajax()->delete($this->url($periode))->assertForbidden();
-        $this->ajax()->post('/datatable/zakat-fitrah/periode')->assertForbidden();
 
         $this->actingAs($this->makeUser('Admin UPZ'));
         $this->get('/u/periode')->assertOk()->assertSee('Tambah Periode')->assertSee('"page":"periode"', false);
@@ -261,44 +264,50 @@ class PeriodeTest extends TestCase
         $this->assertSame(58, $price(1.15, 50));
     }
 
-    public function test_datatable(): void
+    public function test_cards(): void
     {
         $upcoming = Periode::factory()->create(['tahun_hijriah' => 1449, 'tanggal_buka' => '2027-02-08', 'tanggal_tutup' => '2027-03-12']);
         $upcoming->ketentuan()->create(['name' => '<b>Premium</b>', 'harga_per_kg' => 18000]);
-        Periode::factory()->open()->create(['tahun_hijriah' => 1448]);
-        Periode::factory()->closed()->create(['tahun_hijriah' => 1447]);
-        $this->actingAs($this->makeUser('Admin UPZ'));
-        $table = fn(array $params = []) => $this->ajax()
-            ->post('/datatable/zakat-fitrah/periode', $this->dPayload($params + ['draw' => 1, 'start' => 0, 'length' => 10]))
-            ->assertOk()->json('data');
+        $open = Periode::factory()->open()->create(['tahun_hijriah' => 1448]);
+        $petugas = PetugasMasjid::factory()->create();
+        Pelaporan::factory()->status(Pelaporan::STATUS_VERIFIED)->create(['periode_id' => $open->id, 'masjid_id' => $petugas->masjid_id]);
+        Pelaporan::factory()->count(2)->status(Pelaporan::STATUS_SUBMITTED)->create(['periode_id' => $open->id]);
 
-        $rows = $table();
-        $this->assertSame([1449, 1448, 1447], array_column($rows, 'tahun_hijriah'));
-        $this->assertSame('Ramadan 1449 H / 2028', $rows[0]['name']);
-        $this->assertSame((string) $upcoming->id, SecurityHelper::decode($rows[0]['id']));
-        $this->assertSame('08 Februari 2027', $rows[0]['tanggal_buka']);
-        $this->assertStringContainsString('2,5 kg/jiwa', $rows[0]['ketentuan_list']);
-        $this->assertStringContainsString('1 ketentuan', $rows[0]['ketentuan_list']);
-        $this->assertStringContainsString('<summary>', $rows[0]['ketentuan_list']);
-        $this->assertStringContainsString('&lt;b&gt;Premium&lt;/b&gt;', $rows[0]['ketentuan_list']);
-        $this->assertStringContainsString('Rp 45.000/jiwa', $rows[0]['ketentuan_list']);
-        $this->assertStringContainsString('Rp 18.000/kg', $rows[0]['ketentuan_list']);
-        $this->assertArrayNotHasKey('ketentuan', $rows[0]);
+        $jumlah = fn(?int $masjidId = null) => app(PeriodeService::class)->cards($masjidId)
+            ->map->only(['tahun_hijriah', 'pelaporan_count', 'menunggu_count', 'terverifikasi_count'])->map(fn($row) => array_values($row))->values()->all();
+        $this->assertSame([[1449, 0, 0, 0], [1448, 3, 2, 1]], $jumlah());
+        // Masjid: hanya laporannya sendiri, tanpa periode yang belum dibuka.
+        $this->assertSame([[1448, 1, 0, 1]], $jumlah($petugas->masjid_id));
 
-        $this->assertStringContainsString('delete-data', $rows[0]['dropdown_item']);
-        $this->assertSame(['upcoming', 'open', 'closed'], array_column($rows, 'status'));
-        $this->assertStringNotContainsString('delete-data', $rows[1]['dropdown_item']);
-        $this->assertStringContainsString('edit-data', $rows[2]['dropdown_item']);
-        $this->assertStringNotContainsString('delete-data', $rows[2]['dropdown_item']);
+        $html = $this->actingAs($this->makeUser('Admin UPZ'))->get('/u/periode')->assertOk()
+            ->assertSeeInOrder(['Ramadan 1449 H / 2028', '08 Februari 2027', '2,5 kg/jiwa', '&lt;b&gt;Premium&lt;/b&gt;', 'Rp 45.000/jiwa', 'Rp 18.000/kg', 'Ramadan 1448 H / 2027'], false)
+            ->getContent();
+        // Hanya periode yang belum dibuka yang bisa dihapus.
+        $this->assertSame(2, substr_count($html, 'dropdown-item edit-data'));
+        $this->assertSame(1, substr_count($html, 'dropdown-item delete-data'));
 
-        $this->assertSame([1448], array_column($table(['status' => 'open']), 'tahun_hijriah'));
-        $this->assertSame(['closed', 'open', 'upcoming'], array_column($table([
-            'order' => [['column' => 0, 'dir' => 'asc']],
-            'columns' => [['data' => 'status', 'name' => '', 'searchable' => 'false', 'orderable' => 'true', 'search' => ['value' => '']]],
-        ]), 'status'));
-        $this->assertSame([1447], array_column($table([
-            'search' => ['value' => '1447'],
-            'columns' => [['data' => 'tahun_hijriah', 'name' => '', 'searchable' => 'true', 'orderable' => 'true', 'search' => ['value' => '']]],
-        ]), 'tahun_hijriah'));
+        $this->actingAs($petugas, 'masjid')->get('/m/periode')->assertOk()->assertSee('Ramadan 1448 H / 2027')->assertSee('/m/pelaporan?periode=', false)
+            ->assertDontSee('Ramadan 1449 H')->assertDontSee('edit-data');
+    }
+
+    public function test_tabs_keep_the_selected_periode(): void
+    {
+        $open = Periode::factory()->open()->create(['tahun_hijriah' => 1448]);
+        $closed = Periode::factory()->closed()->create(['tahun_hijriah' => 1447]);
+        $upcoming = Periode::factory()->create(['tahun_hijriah' => 1449]);
+        $query = fn(Periode $periode) => '?periode=' . SecurityHelper::encode($periode->id, false);
+
+        $this->actingAs($this->makeUser('Operator'));
+        // Pembagian lebih dulu: controller di-cache per route dalam satu test, jadi yang terakhir dibuat menentukan data view.
+        foreach (['pembagian', 'pelaporan'] as $tab) {
+            $this->get("/u/$tab" . $query($closed))->assertOk()->assertSee($closed->name)
+                ->assertSee(e('/u/pelaporan' . $query($closed)), false)->assertSee(e('/u/pembagian' . $query($closed)), false)
+                ->assertSee('data-app-page="periode"', false);
+        }
+        $this->get('/u/pelaporan')->assertSee($open->name)->assertSee('Tambah Laporan');
+        $this->get('/u/pelaporan' . $query($closed))->assertSee('Periode ini sudah ditutup')->assertDontSee('Tambah Laporan');
+        $this->get('/u/pelaporan' . $query($upcoming))->assertOk()->assertSee('Periode ini belum dibuka');
+
+        $this->actingAs(PetugasMasjid::factory()->create(), 'masjid')->get('/m/pelaporan' . $query($upcoming))->assertNotFound();
     }
 }

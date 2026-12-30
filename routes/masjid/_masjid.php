@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Masjid\DashboardController;
 use App\Http\Controllers\Masjid\PembagianController;
+use App\Http\Controllers\Masjid\PeriodeController;
 use App\Http\Controllers\Masjid\ProfilController;
 use App\Http\Controllers\Masjid\PetugasController;
 use App\Http\Controllers\Masjid\PelaporanController;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/m/dashboard');
 
 Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+
+Route::get('periode', [PeriodeController::class, 'index'])->name('periode.index');
 
 Route::controller(PelaporanController::class)->prefix('pelaporan')->name('pelaporan.')->group(function () {
     Route::get('/', 'index')->name('index');

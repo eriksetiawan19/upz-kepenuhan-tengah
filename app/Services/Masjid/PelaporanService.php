@@ -3,6 +3,7 @@
 namespace App\Services\Masjid;
 
 use App\Helpers\FunctionHelper;
+use App\Models\Mustahik;
 use App\Models\Periode;
 use App\Models\Pelaporan;
 use App\Services\ZakatFitrah\PelaporanService as PelaporanPengurusService;
@@ -26,9 +27,40 @@ class PelaporanService
         return Pelaporan::where('masjid_id', $this->masjidId())->findOrFail($id)->id;
     }
 
-    public function pageData(): array
+    /** `tugas`: lihat tugas(), null bila periode yang ditampilkan sedang tidak dibuka. */
+    public function pageData(?string $encodedPeriode): array
     {
-        return $this->pelaporanService->pageData();
+        $data = $this->pelaporanService->pageData($encodedPeriode, false);
+
+        return $data + ['tugas' => $data['periode']?->status === Periode::STATUS_OPEN ? $this->tugas($data['periode']) : null];
+    }
+
+    /** Untuk dashboard: periode yang sedang dibuka (null bila tidak ada) dan yang perlu dikerjakan masjid ini. */
+    public function dashboardData(): array
+    {
+        $periode = Periode::withStatus(Periode::STATUS_OPEN)->first();
+
+        return ['periode' => $periode, 'tugas' => $periode ? $this->tugas($periode) : null];
+    }
+
+    /**
+     * Keadaan tugas masjid ini di sebuah periode: jumlah laporan per keadaan dan jumlah penerima yang sudah diisi.
+     *
+     * @return array{belumDikirim:int, perluDiperbaiki:int, terkirim:int, penerima:int, isiPenerima:bool}
+     */
+    private function tugas(Periode $periode): array
+    {
+        $jumlah = $periode->pelaporan()->where('masjid_id', $this->masjidId())->pluck('status')->countBy();
+        $penerima = (int) Mustahik::where('masjid_id', $this->masjidId())->whereIn('asnaf_id', $periode->asnaf()->pluck('id'))->sum('jumlah');
+
+        return [
+            'belumDikirim' => $jumlah->get(Pelaporan::STATUS_DRAFT, 0),
+            'perluDiperbaiki' => $jumlah->get(Pelaporan::STATUS_RETURNED, 0),
+            'terkirim' => $jumlah->get(Pelaporan::STATUS_SUBMITTED, 0) + $jumlah->get(Pelaporan::STATUS_VERIFIED, 0),
+            'penerima' => $penerima,
+            // Masih perlu diisi: setelah pembagian ditetapkan jumlahnya terkunci.
+            'isiPenerima' => !$penerima && !$periode->pembagian_ditetapkan_at,
+        ];
     }
 
     public function formData($id = null): array
@@ -41,14 +73,15 @@ class PelaporanService
         return $this->pelaporanService->detail($this->ownId($id));
     }
 
-    public function create(array $data): Pelaporan
+    /** $kirim: langsung diajukan ke UPZ; selain itu disimpan sebagai draf. */
+    public function create(array $data, bool $kirim = false): Pelaporan
     {
-        return $this->pelaporanService->create($this->masjidId(), $data, Pelaporan::STATUS_DRAFT);
+        return $this->pelaporanService->create($this->masjidId(), $data, $kirim ? Pelaporan::STATUS_SUBMITTED : Pelaporan::STATUS_DRAFT);
     }
 
-    public function update($id, array $data): void
+    public function update($id, array $data, bool $kirim = false): void
     {
-        $this->pelaporanService->update($this->ownId($id), $data, Pelaporan::EDITABLE_MASJID, null);
+        $this->pelaporanService->update($this->ownId($id), $data, Pelaporan::EDITABLE_MASJID, $kirim ? Pelaporan::STATUS_SUBMITTED : null);
     }
 
     public function submit($id): void
@@ -72,7 +105,7 @@ class PelaporanService
 
             $html = '';
             if ($row->periode->status === Periode::STATUS_OPEN) {
-                $html .= FunctionHelper::renderDropdownMenuItem('submit-data', '<i class="ph-duotone ph-paper-plane-tilt"></i>Ajukan')
+                $html .= FunctionHelper::renderDropdownMenuItem('submit-data', '<i class="ph-duotone ph-paper-plane-tilt"></i>Kirim ke UPZ')
                     . $this->pelaporanService->editItem($row, 'masjid.pelaporan.edit');
             }
 

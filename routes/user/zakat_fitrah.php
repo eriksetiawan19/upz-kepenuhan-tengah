@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(PeriodeController::class)->prefix('periode')->name('periode.')->group(function () {
     $p = 'periode';
-    Route::get('/', 'index')->name('index')->middleware("permission:$p.view");
+    Route::get('/', 'index')->name('index')->middleware('permission:periode.view|pelaporan.view|pembagian.view');
     Route::get('/defaults', 'defaults')->name('defaults')->middleware("permission:$p.create");
     Route::get('/{id}', 'show')->name('show')->middleware("permission:$p.view");
     Route::post('/', 'store')->name('store')->middleware("permission:$p.create");

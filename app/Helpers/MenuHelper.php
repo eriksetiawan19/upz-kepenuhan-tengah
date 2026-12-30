@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
  * (dirender oleh public/assets/js/scripts.bundle.js):
  *   [ { heading, items: [ { page, label, icon, href } | { label, icon, children: [...] } ] } ]
  *
- * Item tanpa izin (`permission`, hanya guard web) atau dengan route yang belum terdaftar disembunyikan,
+ * Item tanpa izin (`permission`, hanya guard web; array = cukup salah satu) atau dengan route yang belum terdaftar disembunyikan,
  * grup/accordion yang kosong ikut disembunyikan.
  * `page` dicocokkan dengan $web['page'] (<body data-app-page>), biasanya = $prefix controller.
  */
@@ -37,9 +37,8 @@ class MenuHelper
             [
                 'heading' => 'Penerimaan Zakat',
                 'items' => [
-                    ['page' => 'periode', 'label' => 'Periode', 'icon' => 'ph-duotone ph-calendar-dots', 'route' => 'zakat_fitrah.periode.index', 'permission' => 'periode.view'],
-                    ['page' => 'pelaporan', 'label' => 'Pelaporan Zakat', 'icon' => 'ph-duotone ph-hand-coins', 'route' => 'zakat_fitrah.pelaporan.index', 'permission' => 'pelaporan.view'],
-                    ['page' => 'pembagian', 'label' => 'Pembagian Asnaf', 'icon' => 'ph-duotone ph-chart-pie-slice', 'route' => 'zakat_fitrah.pembagian.index', 'permission' => 'pembagian.view'],
+                    // Pelaporan zakat & pembagian asnaf dibuka dari kartu periode (tab), bukan menu sendiri.
+                    ['page' => 'periode', 'label' => 'Periode', 'icon' => 'ph-duotone ph-calendar-dots', 'route' => 'zakat_fitrah.periode.index', 'permission' => ['periode.view', 'pelaporan.view', 'pembagian.view']],
                 ],
             ],
             [
@@ -61,8 +60,7 @@ class MenuHelper
                 'heading' => null,
                 'items' => [
                     ['page' => 'masjid_dashboard', 'label' => 'Dashboard', 'icon' => 'ph-duotone ph-squares-four', 'route' => 'masjid.dashboard.index'],
-                    ['page' => 'pelaporan', 'label' => 'Pelaporan Zakat', 'icon' => 'ph-duotone ph-hand-coins', 'route' => 'masjid.pelaporan.index'],
-                    ['page' => 'pembagian', 'label' => 'Pembagian Zakat', 'icon' => 'ph-duotone ph-chart-pie-slice', 'route' => 'masjid.pembagian.index'],
+                    ['page' => 'periode', 'label' => 'Periode Zakat', 'icon' => 'ph-duotone ph-calendar-dots', 'route' => 'masjid.periode.index'],
                     ['page' => 'petugas_masjid', 'label' => 'Petugas Masjid', 'icon' => 'ph-duotone ph-identification-badge', 'route' => 'masjid.petugas.index'],
                 ],
             ],
@@ -134,7 +132,7 @@ class MenuHelper
         if (empty($item['route']) || !Route::has($item['route'])) {
             return null;
         }
-        if (!empty($item['permission']) && !$user?->can($item['permission'])) {
+        if (!empty($item['permission']) && !$user?->canAny((array) $item['permission'])) {
             return null;
         }
 
