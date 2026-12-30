@@ -15,7 +15,7 @@
             <div class="alert app-soft-success mb-3">Pembagian <strong>sudah ditetapkan</strong> UPZ. {{ $masjid['disetor'] < 0 ? 'Bagian tunai melebihi penerimaan masjid, kekurangannya ditambah oleh UPZ.' : 'Bayarkan bagian tunai ke penerima, lalu setor sisanya ke UPZ.' }}</div>
             <div class="card mb-3">
                 <div class="card-body">
-                    @foreach (['Penerimaan zakat yang diverifikasi' => $masjid['penerimaan'], 'Dibayar tunai oleh masjid' => $masjid['tunai']] as $label => $nilai)
+                    @foreach (['Zakat yang diterima masjid' => $masjid['penerimaan'], 'Dibayar tunai oleh masjid' => $masjid['tunai']] as $label => $nilai)
                         <div class="d-flex justify-content-between gap-3 mb-2">
                             <span>{{ $label }}</span>
                             <span class="text-end text-nowrap">{{ $rupiah($nilai) }}</span>
@@ -34,7 +34,7 @@
                 </div>
             </div>
         @else
-            <div class="alert app-soft-info mb-3">Jatah per orang <strong>belum ditetapkan</strong> UPZ. Hasilnya muncul di sini setelah laporan semua masjid diverifikasi.</div>
+            <div class="alert app-soft-info mb-3">Jatah per orang <strong>belum ditetapkan</strong> UPZ. Hasilnya muncul di sini setelah laporan semua masjid diperiksa UPZ.</div>
         @endif
 
         @if ($canEdit)

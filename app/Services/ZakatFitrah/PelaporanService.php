@@ -95,7 +95,7 @@ class PelaporanService
 
     public function submit($id): void
     {
-        $this->changeStatus($id, Pelaporan::EDITABLE_MASJID, 'diajukan', 'Submitted', function (Pelaporan $pelaporan) {
+        $this->changeStatus($id, Pelaporan::EDITABLE_MASJID, 'dikirim', 'Submitted', function (Pelaporan $pelaporan) {
             $this->guardOpen($pelaporan);
 
             return ['status' => Pelaporan::STATUS_SUBMITTED, 'diajukan_at' => now()];
@@ -105,7 +105,7 @@ class PelaporanService
     /** Verifikasi tetap bisa dilakukan setelah periode ditutup. */
     public function verify($id): void
     {
-        $this->changeStatus($id, [Pelaporan::STATUS_SUBMITTED], 'diverifikasi', 'Verified', function (Pelaporan $pelaporan) {
+        $this->changeStatus($id, [Pelaporan::STATUS_SUBMITTED], 'diterima', 'Verified', function (Pelaporan $pelaporan) {
             $pelaporan->periode->guardPembagian();
 
             return [
@@ -225,6 +225,11 @@ class PelaporanService
             $query->where('masjid_id', SecurityHelper::decode($request->input('masjid')));
         }
 
+        // Yang perlu diperiksa selalu di atas.
+        if (empty($request->input('order'))) {
+            $query->orderByRaw('case when status = ? then 0 else 1 end', [Pelaporan::STATUS_SUBMITTED]);
+        }
+
         $auth = auth('web')->user();
         [$canEdit, $canDelete, $canVerify] = [$auth->can('pelaporan.edit'), $auth->can('pelaporan.delete'), $auth->can('pelaporan.verify')];
 
@@ -232,7 +237,7 @@ class PelaporanService
             $html = '';
             $editable = in_array($row->status, Pelaporan::EDITABLE_PENGURUS, true);
             if ($canVerify && $row->status === Pelaporan::STATUS_SUBMITTED) {
-                $html .= FunctionHelper::renderDropdownMenuItem('verify-data', '<i class="ph-duotone ph-check-circle"></i>Verifikasi');
+                $html .= FunctionHelper::renderDropdownMenuItem('verify-data', '<i class="ph-duotone ph-check-circle"></i>Terima');
             }
             if ($canVerify && in_array($row->status, [Pelaporan::STATUS_SUBMITTED, Pelaporan::STATUS_VERIFIED], true)) {
                 $html .= FunctionHelper::renderDropdownMenuItem('return-data', '<i class="ph-duotone ph-arrow-u-up-left"></i>Kembalikan');

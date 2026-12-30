@@ -6,7 +6,7 @@
     $titleIcon = $web['icon'] ?? MenuHelper::pageIcon($web['page'] ?? null);
 @endphp
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light" @class(['app-teks-besar' => FunctionHelper::guard() === ConstantsHelper::GUARD_MASJID])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light">
 
 <head>
     @include('layouts.partials.head', ['title' => $title])

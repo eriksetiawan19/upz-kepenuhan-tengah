@@ -31,16 +31,7 @@
         <div class="card-body p-4">
             <h2 class="h4 mb-1">Yang perlu dikerjakan</h2>
             <p class="text-muted mb-2">{{ $periode->name }}, paling lambat <strong>{{ FunctionHelper::dateFormatter($periode->tanggal_tutup) }}</strong></p>
-            @foreach ($langkah as $i => $item)
-                <div @class(['d-flex flex-wrap align-items-center gap-3 py-3', 'border-top' => $i])>
-                    <span class="app-avatar app-soft-{{ $item['selesai'] ? 'success' : 'warning' }} fw-bold fs-5" aria-hidden="true">@if ($item['selesai'])<i class="ph-bold ph-check"></i>@else{{ $i + 1 }}@endif</span>
-                    <div class="tugas-isi">
-                        <div class="fw-semibold fs-5">{{ $item['judul'] }}</div>
-                        <div class="text-muted">{{ $item['keterangan'] }}</div>
-                    </div>
-                    <a href="{{ $item['url'] }}" class="btn btn-lg {{ $item['selesai'] ? 'btn-light' : 'btn-primary' }} tugas-tombol">{{ $item['tombol'] }}</a>
-                </div>
-            @endforeach
+            @include('app.partials.langkah')
         </div>
     </div>
 @endif

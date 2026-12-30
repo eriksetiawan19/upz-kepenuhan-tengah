@@ -27,8 +27,8 @@
         'Tahap' => $pelaporan->tahap,
         'Tanggal Laporan' => FunctionHelper::dateFormatter($pelaporan->tanggal),
         'Status' => ($module === 'masjid' ? Pelaporan::STATUSES_MASJID : Pelaporan::STATUSES)[$pelaporan->status],
-        'Diajukan' => FunctionHelper::dateTimeFormatter($pelaporan->diajukan_at),
-        'Diverifikasi' => $pelaporan->diverifikasi_at ? FunctionHelper::dateTimeFormatter($pelaporan->diverifikasi_at) . ' oleh ' . $pelaporan->verifikator?->name : null,
+        'Dikirim' => FunctionHelper::dateTimeFormatter($pelaporan->diajukan_at),
+        'Diterima' => $pelaporan->diverifikasi_at ? FunctionHelper::dateTimeFormatter($pelaporan->diverifikasi_at) . ' oleh ' . $pelaporan->verifikator?->name : null,
         'Catatan' => $pelaporan->catatan,
     ];
 @endphp

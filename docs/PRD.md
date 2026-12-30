@@ -159,12 +159,14 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Isi: tanggal laporan (sejak periode dibuka s.d. hari ini), **Zakat Fitrah** (jiwa LK & PR per ketentuan, dipisah yang dibayar uang dan beras; keduanya dinilai dengan harga ketentuan itu), **Zakat Mal** (padi: orang & gantang; tijarah, perhiasan, ternak, dll.: orang & nominal), catatan. Subtotal fitrah dan mal selalu ditampilkan terpisah. Minimal satu terisi.
 - Nilai rupiah tidak disimpan, dihitung dari harga periodenya. Total nilai dirinci menjadi uang tunai (fitrah uang + zakat mal), beras (perkiraan kg = jiwa × takaran), dan padi (gantang), karena beras & padi diserahkan sebagai barang.
 - Alur status: **Draf** → **Diajukan** → **Diverifikasi**, atau **Dikembalikan** dengan catatan → diperbaiki dan diajukan ulang.
-- Area masjid dibuat untuk pengguna awam/lanjut usia: teks lebih besar, dashboard menampilkan "Yang perlu dikerjakan" dengan satu tombol per langkah, status memakai bahasa sehari-hari (Belum Dikirim, Sedang Diperiksa UPZ, Diterima UPZ, Perlu Diperbaiki), dan aksi berikutnya (Kirim ke UPZ / Perbaiki) tampil sebagai tombol di tabel.
+- Tampilan dibuat untuk pengguna awam/lanjut usia. Di area masjid, dashboard menampilkan "Yang perlu dikerjakan" dengan satu tombol per langkah, status memakai bahasa sehari-hari (Belum Dikirim, Sedang Diperiksa UPZ, Diterima UPZ, Perlu Diperbaiki), dan aksi berikutnya (Kirim ke UPZ / Perbaiki) tampil sebagai tombol di tabel.
+- Pengurus: dashboard dan tab Asnaf menampilkan langkah kerja (periksa laporan → lengkapi jumlah penerima → tetapkan pembagian) sesuai izinnya. Laporan yang perlu diperiksa berada paling atas; tombol **Periksa** membuka rincian dengan pilihan **Terima** (= verifikasi) atau **Kembalikan**. Tombol penetapan nonaktif selama masih ada syarat yang belum terpenuhi.
+- Label status bagi pengurus: Belum Dikirim, Perlu Diperiksa, Diterima, Dikembalikan.
 - Di form masjid tombol utamanya **Kirim ke UPZ** (simpan sekaligus ajukan, dengan konfirmasi); **Simpan Dulu** menyimpan draf.
 - Petugas masjid mengisi, mengedit, mengajukan, dan menghapus laporan masjidnya sendiri selama berstatus draf/dikembalikan.
 - Pengurus melihat laporan semua masjid, memverifikasi/mengembalikan, mengoreksi yang diajukan/dikembalikan, dan menginput atas nama masjid (langsung berstatus diajukan). Laporan terverifikasi terkunci; bila keliru, kembalikan dulu.
 - Mengisi, mengedit, dan mengajukan hanya bisa saat periode dibuka; verifikasi tetap bisa setelah periode ditutup.
-- Ringkasan di atas tabel (zakat fitrah, zakat mal, total nilai, terverifikasi) mengikuti periode yang dibuka serta filter masjid dan status.
+- Ringkasan di atas tabel (zakat fitrah, zakat mal, total nilai, terverifikasi) mengikuti periode yang dibuka serta filter status dan pencarian masjid.
 - Penerimaan langsung di UPZ Kelurahan dicatat dengan mendaftarkannya sebagai pos di data Masjid.
 
 ### 5.13 Pembagian Asnaf (`/u/pembagian`, `/m/pembagian`)

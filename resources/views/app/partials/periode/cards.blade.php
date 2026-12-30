@@ -15,8 +15,8 @@
         @php
             $angka = [
                 'Laporan' => $periode->pelaporan_count,
-                'Menunggu verifikasi' => $periode->menunggu_count,
-                'Terverifikasi' => $periode->terverifikasi_count,
+                ($pengurus ? 'Perlu diperiksa' : 'Sedang diperiksa') => $periode->menunggu_count,
+                'Diterima UPZ' => $periode->terverifikasi_count,
             ];
             $bisaHapus = $canDelete && $periode->status === Periode::STATUS_UPCOMING;
         @endphp

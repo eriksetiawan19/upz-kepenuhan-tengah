@@ -165,7 +165,7 @@ class PeriodeService
             || ($periode->isDirty('harga_padi') && $periode->getOriginal('harga_padi'))
             || $lama->contains(fn($ketentuan) => $isian->has($ketentuan->id) && (int) $isian[$ketentuan->id]['harga_per_kg'] !== $ketentuan->harga_per_kg);
         if ($berubah && $periode->pelaporan()->where('status', Pelaporan::STATUS_VERIFIED)->exists()) {
-            throw new AppException('Harga dan takaran tidak bisa diubah karena sudah ada laporan yang diverifikasi.', 409);
+            throw new AppException('Harga dan takaran tidak bisa diubah karena sudah ada laporan yang diterima.', 409);
         }
     }
 

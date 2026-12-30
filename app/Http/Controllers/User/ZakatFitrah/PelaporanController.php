@@ -63,6 +63,8 @@ class PelaporanController extends Controller
 
         return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_FIND, [
             'html' => view('app.partials.pelaporan.detail', ['pelaporan' => $pelaporan])->render(),
+            // Tombol Terima & Kembalikan di jendela detail.
+            'bisa_diperiksa' => $pelaporan->status === Pelaporan::STATUS_SUBMITTED && auth()->user()->can('pelaporan.verify'),
         ]);
     }
 
@@ -86,7 +88,7 @@ class PelaporanController extends Controller
     {
         $this->service->verify(SecurityHelper::decodeOrFail($id));
 
-        return ResponseHelper::successResponse('Laporan berhasil diverifikasi');
+        return ResponseHelper::successResponse('Laporan sudah diterima');
     }
 
     public function return(ReturnPelaporanRequest $request, $id)

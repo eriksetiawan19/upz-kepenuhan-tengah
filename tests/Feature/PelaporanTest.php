@@ -248,6 +248,19 @@ class PelaporanTest extends TestCase
         $this->ajax()->delete($this->url('u', $pelaporan))->assertForbidden();
     }
 
+    public function test_pengurus_checks_pending_reports_first(): void
+    {
+        $perlu = $this->pelaporan(Pelaporan::STATUS_SUBMITTED, ['tanggal' => today()->subDays(3)]);
+        $sudah = $this->pelaporan(Pelaporan::STATUS_VERIFIED, ['tahap' => 2]);
+
+        $rows = $this->asAdmin()->post('/datatable/zakat-fitrah/pelaporan', $this->dPayload(['draw' => 1, 'start' => 0, 'length' => 10]))->assertOk()->json('data');
+        $this->assertSame([1, 2], array_column($rows, 'tahap'));
+
+        $this->asAdmin()->get($this->url('u', $perlu, '/detail'))->assertOk()->assertJsonPath('data.bisa_diperiksa', true);
+        $this->asAdmin()->get($this->url('u', $sudah, '/detail'))->assertOk()->assertJsonPath('data.bisa_diperiksa', false);
+        $this->actingAs($this->makeUser('Operator'))->ajax()->get($this->url('u', $perlu, '/detail'))->assertOk()->assertJsonPath('data.bisa_diperiksa', false);
+    }
+
     public function test_datatable_and_summary(): void
     {
         $this->pelaporan(Pelaporan::STATUS_VERIFIED);

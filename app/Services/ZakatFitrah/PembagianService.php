@@ -66,11 +66,12 @@ class PembagianService
 
         $jumlahPerMasjid = $daftarAsnaf->flatMap->mustahik->groupBy('masjid_id')->map(fn($baris) => $baris->pluck('jumlah', 'asnaf_id'));
         $pelaporanPerMasjid = $pelaporan->groupBy('masjid_id');
+        $laporanMasuk = $semuaPelaporan->countBy('masjid_id');
         $masjid = Masjid::withTrashed()->orderBy('name')
             ->where(fn($query) => $query->where(fn($aktif) => $aktif->where('is_active', true)->whereNull('deleted_at'))
                 ->orWhereIn('id', $jumlahPerMasjid->keys()->merge($pelaporanPerMasjid->keys())))
             ->get()
-            ->map(function (Masjid $row) use ($asnaf, $jumlahPerMasjid, $pelaporanPerMasjid) {
+            ->map(function (Masjid $row) use ($asnaf, $jumlahPerMasjid, $pelaporanPerMasjid, $laporanMasuk) {
                 $jumlah = $asnaf->mapWithKeys(fn($baris) => [$baris['id'] => $jumlahPerMasjid->get($row->id)?->get($baris['id']) ?? 0]);
                 $penerimaan = ($pelaporanPerMasjid->get($row->id) ?? collect())->sum(fn($pelaporan) => $pelaporan->total());
                 $tunai = $asnaf->sum(fn($baris) => $jumlah[$baris['id']] * $baris['tunai']);
@@ -78,6 +79,8 @@ class PembagianService
                 return [
                     'id' => $row->id,
                     'name' => $row->name,
+                    // Laporan yang sudah dikirim (diajukan/diverifikasi).
+                    'laporan' => $laporanMasuk->get($row->id, 0),
                     'jumlah' => $jumlah,
                     'penerimaan' => $penerimaan,
                     'tunai' => $tunai,
@@ -164,10 +167,10 @@ class PembagianService
             $periode = $this->lock($periodeId);
             $hasil = $this->calculate($periode);
             if (!$hasil['total']) {
-                throw new AppException('Belum ada laporan yang diverifikasi di periode ini.', 409);
+                throw new AppException('Belum ada laporan yang diterima di periode ini.', 409);
             }
             if ($hasil['menunggu']) {
-                throw new AppException("Masih ada {$hasil['menunggu']} laporan yang belum diverifikasi atau dikembalikan.", 409);
+                throw new AppException("Masih ada {$hasil['menunggu']} laporan yang belum diperiksa.", 409);
             }
             $kosong = $hasil['asnaf']->filter(fn($row) => $row['dana'] && !$row['jumlah'])->pluck('name');
             if ($kosong->isNotEmpty()) {

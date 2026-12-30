@@ -20,18 +20,13 @@
         @if ($ditetapkan)
             <div class="alert app-soft-success mb-3">Pembagian <strong>sudah ditetapkan</strong> pada {{ FunctionHelper::dateTimeFormatter($ditetapkan) }} dan bisa dilihat masjid.</div>
         @else
-            <div class="alert app-soft-info mb-3">
-                Angka di halaman ini <strong>masih sementara</strong>, dihitung dari laporan yang sudah diverifikasi. Masjid baru melihat hasilnya setelah pembagian ditetapkan.
-                @if ($hasil['menunggu'])
-                    <div class="mt-1"><strong>{{ $hasil['menunggu'] }} laporan</strong> masih menunggu verifikasi.</div>
-                @endif
-            </div>
-            @if ($belumIsi->isNotEmpty())
-                <div class="alert app-soft-warning mb-3">
-                    <strong>{{ $belumIsi->count() }} masjid belum mengisi jumlah penerima:</strong> {{ $belumIsi->join(', ') }}.
-                    <div class="mt-1">Bila pembagian ditetapkan sekarang, penerima di masjid tersebut tidak mendapat bagian.</div>
+            <div class="card mb-3">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-1">Yang perlu dikerjakan</h2>
+                    <p class="text-muted mb-2">Angka di bawah <strong>masih sementara</strong> dan belum terlihat oleh masjid sampai pembagian ditetapkan.</p>
+                    @include('app.partials.pembagian.langkah', ['diTab' => true])
                 </div>
-            @endif
+            </div>
         @endif
 
         <div class="row g-3 mb-3">
@@ -45,7 +40,7 @@
                     <div class="card h-100">
                         <div class="card-body p-3">
                             <div class="text-muted small">{{ $label }}</div>
-                            <div class="fw-semibold fs-5">{{ $rupiah($nilai) }}</div>
+                            <div class="fw-semibold fs-5 angka-ringkasan">{{ $rupiah($nilai) }}</div>
                             <div class="text-muted small">{{ $keterangan }}</div>
                         </div>
                     </div>
@@ -62,90 +57,90 @@
                     @endif
                     @if ($canFinalize && $ditetapkan)
                         <button type="button" class="btn btn-light btn-sm text-danger" id="btn_unfinalize"><i class="ph ph-lock-open"></i>Batalkan Penetapan</button>
-                    @elseif ($canFinalize)
-                        <button type="button" class="btn btn-primary btn-sm" id="btn_finalize"><i class="ph ph-check-circle"></i>Tetapkan Pembagian</button>
                     @endif
                 </div>
             </div>
             <div class="table-responsive">
-                <table class="table table-row-dashed card-table text-nowrap mb-0">
+                <table class="table table-row-dashed card-table tabel-tumpuk mb-0">
                     <thead>
                         <tr>
                             <th>Asnaf</th>
-                            <th class="text-end">Dari Fitrah</th>
-                            <th class="text-end">Dari Mal</th>
                             <th class="text-end">Dana</th>
                             <th class="text-end">Penerima</th>
-                            <th class="text-end">Per Orang</th>
-                            <th class="text-end">Tunai per Orang</th>
-                            <th class="text-end">Voucher per Orang</th>
+                            <th class="text-end">Bagian per Orang</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($hasil['asnaf'] as $row)
                             <tr>
-                                <td class="fw-semibold">{{ $row['name'] }}</td>
-                                <td class="text-end">{{ $angka($row['persen_fitrah']) }}%</td>
-                                <td class="text-end">{{ $angka($row['persen_mal']) }}%</td>
-                                <td class="text-end">{{ $rupiah($row['dana']) }}</td>
-                                <td class="text-end">{{ $angka($row['jumlah']) }} orang</td>
-                                <td class="text-end fw-semibold">{{ $row['jumlah'] ? $rupiah($row['per_orang']) : '-' }}</td>
-                                <td class="text-end">{{ $row['tunai'] ? $rupiah($row['tunai']) : '-' }}</td>
-                                <td class="text-end">{{ $row['voucher'] ? $rupiah($row['voucher']) : '-' }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ $row['name'] }}</div>
+                                    <div class="text-muted small">{{ collect(['zakat fitrah' => $row['persen_fitrah'], 'zakat mal' => $row['persen_mal']])->filter()->map(fn($persen, $sumber) => $angka($persen) . "% $sumber")->join(' + ') ?: '0%' }}</div>
+                                </td>
+                                <td class="text-end" data-label="Dana">{{ $rupiah($row['dana']) }}</td>
+                                <td class="text-end" data-label="Penerima">{{ $angka($row['jumlah']) }} orang</td>
+                                <td class="text-end" data-label="Bagian per Orang">
+                                    <div>
+                                        <div class="fw-semibold">{{ $row['jumlah'] ? $rupiah($row['per_orang']) : '-' }}</div>
+                                        @if ($row['per_orang'])
+                                            <div class="text-muted small">{{ collect(['tunai' => $row['tunai'], 'voucher' => $row['voucher']])->filter()->map(fn($nilai, $cara) => $row['tunai'] && $row['voucher'] ? "$cara " . $rupiah($nilai) : $cara)->join(' + ') }}</div>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="fw-bold">
                             <td>Jumlah</td>
-                            <td class="text-end">{{ $angka($hasil['asnaf']->sum('persen_fitrah')) }}%</td>
-                            <td class="text-end">{{ $angka($hasil['asnaf']->sum('persen_mal')) }}%</td>
-                            <td class="text-end">{{ $rupiah($hasil['asnaf']->sum('dana')) }}</td>
-                            <td class="text-end">{{ $angka($hasil['asnaf']->sum('jumlah')) }} orang</td>
-                            <td colspan="3"></td>
+                            <td class="text-end" data-label="Dana">{{ $rupiah($hasil['asnaf']->sum('dana')) }}</td>
+                            <td class="text-end" data-label="Penerima">{{ $angka($hasil['asnaf']->sum('jumlah')) }} orang</td>
+                            <td class="d-none d-md-table-cell"></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="rincian_masjid">
             <div class="card-body">
                 <h2 class="h5 mb-1">Rincian per Masjid</h2>
                 <p class="text-muted small mb-0">Masjid membayar bagian tunai dari penerimaannya, lalu menyetor sisanya ke UPZ. Nilai minus berarti UPZ yang menambah dana ke masjid.</p>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover table-row-dashed card-table text-nowrap mb-0">
+                <table class="table table-row-dashed card-table tabel-tumpuk mb-0">
                     <thead>
                         <tr>
                             <th>Masjid</th>
-                            @foreach ($hasil['asnaf'] as $row)
-                                <th class="text-end">{{ $row['name'] }}</th>
-                            @endforeach
-                            <th class="text-end">Penerimaan</th>
+                            <th class="text-end">Zakat Diterima</th>
                             <th class="text-end">Dibayar Tunai</th>
                             <th class="text-end">Disetor ke UPZ</th>
                             <th class="text-end">Voucher</th>
                             @if ($canEdit)
-                                <th class="text-end">Aksi</th>
+                                <th class="text-end">Penerima</th>
                             @endif
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($hasil['masjid'] as $row)
+                            @php $penerima = $hasil['asnaf']->filter(fn($asnaf) => $row['jumlah'][$asnaf['id']])->map(fn($asnaf) => $asnaf['name'] . ' ' . $angka($row['jumlah'][$asnaf['id']])); @endphp
                             <tr>
-                                <td class="fw-semibold">{{ $row['name'] }}</td>
-                                @foreach ($row['jumlah'] as $jumlah)
-                                    <td class="text-end">{{ $jumlah ? $angka($jumlah) : '-' }}</td>
-                                @endforeach
-                                <td class="text-end">{{ $rupiah($row['penerimaan']) }}</td>
-                                <td class="text-end">{{ $rupiah($row['tunai']) }}</td>
-                                <td @class(['text-end fw-semibold', 'text-danger' => $row['disetor'] < 0])>{{ $rupiah($row['disetor']) }}</td>
-                                <td class="text-end">{{ $rupiah($row['voucher']) }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ $row['name'] }}</div>
+                                    @if ($penerima->isEmpty())
+                                        <span class="badge badge-dot app-soft-warning">Penerima belum diisi</span>
+                                    @else
+                                        <div class="text-muted small">{{ $penerima->join(' · ') }}</div>
+                                    @endif
+                                </td>
+                                <td class="text-end" data-label="Zakat Diterima">{{ $rupiah($row['penerimaan']) }}</td>
+                                <td class="text-end" data-label="Dibayar Tunai">{{ $rupiah($row['tunai']) }}</td>
+                                <td @class(['text-end fw-semibold', 'text-danger' => $row['disetor'] < 0]) data-label="Disetor ke UPZ">{{ $rupiah($row['disetor']) }}</td>
+                                <td class="text-end" data-label="Voucher">{{ $rupiah($row['voucher']) }}</td>
                                 @if ($canEdit)
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-icon btn-light btn-sm btn-mustahik" title="Isi jumlah penerima" aria-label="Isi jumlah penerima {{ $row['name'] }}" data-name="{{ $row['name'] }}" data-jumlah="{{ $row['jumlah']->values()->toJson() }}"
-                                            data-url="{{ route("$routePrefix.update_mustahik", [$periodeId, SecurityHelper::encode($row['id'])]) }}"><i class="ph ph-users"></i></button>
+                                        <button type="button" class="btn btn-sm {{ $penerima->isEmpty() ? 'btn-primary' : 'btn-light' }} btn-mustahik" aria-label="Isi jumlah penerima {{ $row['name'] }}" data-name="{{ $row['name'] }}" data-jumlah="{{ $row['jumlah']->values()->toJson() }}"
+                                            data-url="{{ route("$routePrefix.update_mustahik", [$periodeId, SecurityHelper::encode($row['id'])]) }}">{{ $penerima->isEmpty() ? 'Isi' : 'Ubah' }}</button>
                                     </td>
                                 @endif
                             </tr>
@@ -154,15 +149,12 @@
                     <tfoot>
                         <tr class="fw-bold">
                             <td>Jumlah</td>
-                            @foreach ($hasil['asnaf'] as $row)
-                                <td class="text-end">{{ $angka($row['jumlah']) }}</td>
-                            @endforeach
-                            <td class="text-end">{{ $rupiah($hasil['total']) }}</td>
-                            <td class="text-end">{{ $rupiah($hasil['masjid']->sum('tunai')) }}</td>
-                            <td class="text-end">{{ $rupiah($hasil['disetor']) }}</td>
-                            <td class="text-end">{{ $rupiah($hasil['voucher']) }}</td>
+                            <td class="text-end" data-label="Zakat Diterima">{{ $rupiah($hasil['total']) }}</td>
+                            <td class="text-end" data-label="Dibayar Tunai">{{ $rupiah($hasil['masjid']->sum('tunai')) }}</td>
+                            <td class="text-end" data-label="Disetor ke UPZ">{{ $rupiah($hasil['disetor']) }}</td>
+                            <td class="text-end" data-label="Voucher">{{ $rupiah($hasil['voucher']) }}</td>
                             @if ($canEdit)
-                                <td></td>
+                                <td class="d-none d-md-table-cell"></td>
                             @endif
                         </tr>
                     </tfoot>
@@ -296,7 +288,7 @@
                             method: 'PUT',
                             confirm: {
                                 title: 'Tetapkan pembagian?',
-                                text: '{{ $belumIsi->isNotEmpty() ? $belumIsi->count() . ' masjid belum mengisi jumlah penerima. ' : '' }}Persentase, jumlah penerima, dan laporan yang sudah diverifikasi akan terkunci, dan masjid bisa melihat hasilnya.',
+                                text: '{{ $belumIsi->isNotEmpty() ? $belumIsi->count() . ' masjid belum mengisi jumlah penerima. ' : '' }}Persentase, jumlah penerima, dan laporan yang sudah diterima akan terkunci, dan masjid bisa melihat hasilnya.',
                                 confirmText: 'Ya, tetapkan'
                             },
                             onSuccess: reloadPembagian

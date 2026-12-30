@@ -237,6 +237,38 @@ class PembagianTest extends TestCase
         $this->asAdmin()->get('/u/pembagian')->assertOk()->assertDontSee('belum mengisi jumlah penerima');
     }
 
+    public function test_dashboard_guides_pengurus(): void
+    {
+        $lain = Masjid::factory()->create(['name' => 'Masjid Belum Lapor']);
+        $pelaporan = $this->pelaporan(['mal_nominal' => 1000000]);
+        $pelaporan->forceFill(['status' => Pelaporan::STATUS_SUBMITTED])->save();
+        $buka = fn() => $this->asAdmin()->get('/u/dashboard')->assertOk();
+
+        $buka()->assertSee('1 laporan perlu diperiksa. 1 masjid belum melapor: Masjid Belum Lapor.')->assertSee('Periksa dulu semua laporan yang masuk.')->assertDontSee('Tetapkan Pembagian');
+        $this->asAdmin()->get('/u/pembagian')->assertOk()->assertSeeInOrder(['id="btn_finalize"', 'disabled'], false);
+
+        $pelaporan->forceFill(['status' => Pelaporan::STATUS_VERIFIED])->save();
+        $buka()->assertSee('Belum ada penerima untuk: Fakir');
+        $this->isi($this->petugas->masjid_id, [1, 2, 3, 4]);
+        $this->isi($lain->id, [1]);
+        $buka()->assertSee('Semua masjid sudah mengisi.')->assertSee('Tetapkan Pembagian');
+
+        $this->asAdmin()->put($this->url('/finalize'))->assertOk();
+        $buka()->assertSee('Pembagian sudah selesai ditetapkan')->assertDontSee('Yang perlu dikerjakan');
+
+        // Tanpa izin penetapan / edit, langkah dan tombolnya tidak ditawarkan.
+        $this->asAdmin()->put($this->url('/unfinalize'))->assertOk();
+        $this->actingAs($this->makeUser('Operator'))->get('/u/dashboard')->assertOk()->assertSee('Periksa laporan masjid')->assertDontSee('Tetapkan pembagian')->assertDontSee('Isi Penerima');
+    }
+
+    public function test_dashboard_without_periode(): void
+    {
+        $this->periode->delete();
+        $this->asAdmin()->get('/u/dashboard')->assertOk()->assertSee('Belum ada periode')->assertSee('Buat Periode');
+        Periode::factory()->create();
+        $this->asAdmin()->get('/u/dashboard')->assertOk()->assertSee('belum dibuka')->assertSee('Lihat Periode');
+    }
+
     public function test_pages_and_permissions(): void
     {
         // Periode yang belum dibuka terlihat pengurus, tidak terlihat masjid.

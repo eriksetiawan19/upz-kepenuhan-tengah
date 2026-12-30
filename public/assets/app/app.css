@@ -429,10 +429,7 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
   min-height: 320px;
 }
 
-/* Area masjid: teks, isian, dan tombol lebih besar (semua ukuran template memakai rem) karena banyak petugas berusia lanjut. */
-.app-teks-besar { font-size: 112.5%; }
-
-/* Daftar tugas di dashboard masjid: di HP tombolnya selebar layar. */
+/* Daftar langkah kerja (partials/langkah): di HP tombolnya selebar layar. */
 .tugas-isi { flex: 1 1 14rem; min-width: 0; }
 @media (max-width: 575.98px) {
   .tugas-isi { flex-basis: calc(100% - 5rem); }
@@ -440,4 +437,20 @@ table.dataTable > tbody > tr.child span.dtr-data .text-truncate { max-width: 100
   /* Tab periode membagi rata lebar layar. */
   .periode-tab { width: 100%; }
   .periode-tab .nav-item { flex: 1 1 0; }
+}
+
+/* Tabel server-side yang di HP menjadi tumpukan "label: nilai" (dari data-label), bukan digeser ke samping. */
+@media (max-width: 767.98px) {
+  .tabel-tumpuk thead { display: none; }
+  .tabel-tumpuk, .tabel-tumpuk tbody, .tabel-tumpuk tfoot, .tabel-tumpuk tr { display: block; }
+  .tabel-tumpuk tr { padding: .875rem 1.5rem; border-bottom: 1px dashed var(--app-border); }
+  .card .tabel-tumpuk tr > td:is(td, :first-child, :last-child) { display: block; padding: .25rem 0; border: 0; text-align: start !important; }
+  .card .tabel-tumpuk tr > td[data-label]:is(td, :first-child, :last-child) { display: flex; justify-content: space-between; gap: 1rem; text-align: end !important; }
+  .tabel-tumpuk tr > td[data-label]::before { content: attr(data-label); color: var(--app-text-muted); font-weight: 400; text-align: start; }
+}
+
+/* Nominal di kartu ringkasan tetap satu baris di HP. */
+.angka-ringkasan { white-space: nowrap; }
+@media (max-width: 575.98px) {
+  .angka-ringkasan { font-size: 1rem !important; }
 }

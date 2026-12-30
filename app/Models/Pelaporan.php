@@ -30,9 +30,9 @@ class Pelaporan extends Model
 
     /** Status [nilai => label], untuk opsi select/filter. */
     const STATUSES = [
-        self::STATUS_DRAFT => 'Draf',
-        self::STATUS_SUBMITTED => 'Diajukan',
-        self::STATUS_VERIFIED => 'Diverifikasi',
+        self::STATUS_DRAFT => 'Belum Dikirim',
+        self::STATUS_SUBMITTED => 'Perlu Diperiksa',
+        self::STATUS_VERIFIED => 'Diterima',
         self::STATUS_RETURNED => 'Dikembalikan',
     ];
 

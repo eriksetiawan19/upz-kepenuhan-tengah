@@ -1,6 +1,6 @@
 {{--
     Halaman laporan zakat, dipakai pengurus (/u/pelaporan) dan petugas masjid (/m/pelaporan).
-    $pengurus       → true: kolom & filter masjid, verifikasi, input atas nama masjid
+    $pengurus       → true: nama masjid, pemeriksaan laporan, input atas nama masjid
     $datatableRoute → nama route datatable
     Dari controller: $periode (yang dibuka halamannya, null bila belum ada), $tugas (hanya masjid).
 --}}
@@ -14,7 +14,7 @@
         ['fitrah', 'Zakat Fitrah', ['' => 'jiwa']],
         ['mal', 'Zakat Mal', ['' => 'orang']],
         ['total', 'Total Nilai', ['Uang tunai' => 'uang_tunai', 'Beras' => 'beras', 'Padi' => 'padi']],
-        ['terverifikasi', 'Sudah Diverifikasi', ['' => 'pelaporan']],
+        ['terverifikasi', 'Sudah Diterima UPZ', ['' => 'pelaporan']],
     ];
 @endphp
 @if (session('error'))
@@ -45,7 +45,7 @@
             <div class="card h-100">
                 <div class="card-body p-3">
                     <div class="text-muted small">{{ $label }}</div>
-                    <div class="fw-semibold fs-5" id="ringkasan_{{ $key }}">-</div>
+                    <div class="fw-semibold fs-5 angka-ringkasan" id="ringkasan_{{ $key }}">-</div>
                     @foreach ($rincian as $teks => $kunci)
                         <div class="text-muted small">{{ $teks }} <span id="ringkasan_{{ $kunci }}"></span></div>
                     @endforeach
@@ -59,19 +59,13 @@
     <div class="card-body">
         <div class="mb-4">
             @if ($canCreate)
-                <a href="{{ route("$routePrefix.create") }}" class="btn btn-primary {{ $pengurus ? 'btn-sm' : 'btn-lg' }}"><i class="ph ph-plus"></i>Tambah Laporan</a>
-            @endif
-            @if ($pengurus)
-                <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
+                <a href="{{ route("$routePrefix.create") }}" class="btn btn-primary btn-lg"><i class="ph ph-plus"></i>Tambah Laporan</a>
             @endif
         </div>
         <div class="row g-3 align-items-center">
             @if ($pengurus)
                 <div class="col-lg-3">
                     <x-form-input type="search" id="datatable_search" icon="ph ph-magnifying-glass" size="sm" bare placeholder="Cari masjid..." />
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                    <x-form-select2-ajax id="filter_masjid" :url="route('select2.masjid')" placeholder="Semua masjid" size="sm" bare />
                 </div>
             @endif
             <div class="col-sm-6 col-lg-3">
@@ -82,20 +76,10 @@
     <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_pelaporan">
         <thead>
             <tr>
-                @if ($pengurus)
-                    <th style="width: 3rem">No</th>
-                    <th>Masjid</th>
-                @endif
-                <th>{{ $pengurus ? 'Tahap' : 'Laporan' }}</th>
-                @if ($pengurus)
-                    <th>Tanggal</th>
-                @endif
+                <th>Laporan</th>
                 <th>Zakat Fitrah</th>
                 <th>Zakat Mal</th>
                 <th>Total Nilai</th>
-                @if ($pengurus)
-                    <th>Status</th>
-                @endif
                 <th class="text-end">Aksi</th>
             </tr>
         </thead>
@@ -112,6 +96,10 @@
             <div class="modal-body" id="detail_content"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+                @if ($pengurus)
+                    <button type="button" class="btn btn-light text-danger return-data periksa-tombol"><i class="ph ph-arrow-u-up-left"></i>Kembalikan</button>
+                    <button type="button" class="btn btn-primary verify-data periksa-tombol"><i class="ph ph-check-circle"></i>Terima</button>
+                @endif
             </div>
         </div>
     </div>
@@ -119,7 +107,7 @@
 
 @if ($pengurus)
     <x-modal-form modalId="modal_return" formId="form_return" title="Kembalikan Laporan" submitText="Kembalikan">
-        <p class="text-muted">Laporan dikembalikan ke masjid untuk diperbaiki dan diajukan ulang.</p>
+        <p class="text-muted">Laporan dikembalikan ke masjid untuk diperbaiki dan dikirim ulang.</p>
         <x-form-textarea name="catatan_verifikasi" label="Yang perlu diperbaiki" maxlength="500" required />
     </x-modal-form>
 @endif
@@ -149,12 +137,13 @@
             return generateBadge(pelaporanStatuses[status] || status, pelaporanStatusVariants[status], true);
         }
 
-        // Masjid: langkah berikutnya tampil sebagai tombol, tidak tersembunyi di menu titik tiga.
+        // Langkah berikutnya tampil sebagai tombol, tidak tersembunyi di menu titik tiga.
         function pelaporanTombol(row) {
+            var $menu = $('<div>').html(row.dropdown_item);
             @if ($pengurus)
-                return '';
+                if (!$menu.find('.verify-data').length) return '';
+                return '<br><button type="button" class="btn btn-primary btn-sm mt-2 detail-data" data-id="' + row.id + '"><i class="ph ph-magnifying-glass"></i>Periksa</button>';
             @else
-                var $menu = $('<div>').html(row.dropdown_item);
                 if (!$menu.find('.submit-data').length) return '';
                 if (row.status === 'returned') {
                     return '<br><a class="btn btn-primary btn-sm mt-2" href="' + $menu.find('a[href$="/edit"]').attr('href') + '"><i class="ph ph-pencil-simple"></i>Perbaiki</a>';
@@ -163,7 +152,7 @@
             @endif
         }
 
-        // Ringkasan mengikuti filter masjid dan status.
+        // Ringkasan mengikuti filter status.
         $('#tabel_pelaporan').on('xhr.dt', function(e, settings, json) {
             $.each((json && json.ringkasan) || {}, function(key, value) {
                 $('#ringkasan_' + key).text(value);
@@ -176,43 +165,28 @@
                 data: function(d) {
                     d.periode = '{{ SecurityHelper::encode($periode->id, false) }}';
                     d.status = $('#filter_status').val();
-                    d.masjid = $('#filter_masjid').val() || '';
                 }
             },
             searchInput: '#datatable_search',
-            columnToggle: {{ $pengurus ? 'true' : 'false' }},
-            columnToggleTarget: '#datatable_columns',
-            columns: [
-                @if ($pengurus)
-                    {
-                        data: 'DT_RowIndex',
-                        orderable: false,
-                        searchable: false,
-                        className: 'text-muted'
-                    }, {
-                        data: 'masjid_name',
-                        orderable: false,
-                        className: 'fw-semibold'
-                    },
-                @endif {
-                    data: 'tahap',
-                    searchable: false,
+            columns: [{
+                    // Masjid, tahap, tanggal, status, dan tombol digabung agar semuanya terlihat di layar HP. Pencarian pengurus memakai nama masjid.
+                    data: '{{ $pengurus ? 'masjid_name' : 'tahap' }}',
+                    orderable: false,
+                    searchable: {{ $pengurus ? 'true' : 'false' }},
                     responsivePriority: 1,
                     render: function(data, type, row) {
+                        var tahap = 'Tahap ' + row.tahap;
                         @if ($pengurus)
-                            return 'Tahap ' + data;
+                            var judul = $('<div>').text(data || '-').html();
+                            var keterangan = tahap + ' · ' + row.tanggal;
                         @else
-                            // Tanggal, status, dan tombolnya digabung di sini agar tetap terlihat di layar HP.
-                            return '<div class="d-inline-block align-middle"><div class="fw-semibold">Tahap ' + data + '</div><div class="text-muted small">' + row.tanggal + '</div>' + pelaporanStatus(row.status) + pelaporanTombol(row) + '</div>';
+                            var judul = tahap;
+                            var keterangan = row.tanggal;
                         @endif
+                        return '<div class="d-inline-block align-middle text-wrap"><div class="fw-semibold">' + judul + '</div><div class="text-muted small">' + keterangan + '</div>' +
+                            pelaporanStatus(row.status) + pelaporanTombol(row) + '</div>';
                     }
-                },
-                @if ($pengurus)
-                    {
-                        data: 'tanggal',
-                        searchable: false
-                    },
-                @endif {
+                }, {
                     data: 'fitrah_nilai',
                     orderable: false,
                     searchable: false,
@@ -232,14 +206,7 @@
                     render: function(data, type, row) {
                         return pelaporanCell(data, 'Tunai ' + row.uang_tunai);
                     }
-                },
-                @if ($pengurus)
-                    {
-                        data: 'status',
-                        searchable: false,
-                        render: pelaporanStatus
-                    },
-                @endif {
+                }, {
                     data: 'dropdown_item',
                     orderable: false,
                     searchable: false,
@@ -252,7 +219,7 @@
             ],
         });
 
-        $('#filter_status, #filter_masjid').on('change', function() {
+        $('#filter_status').on('change', function() {
             reloadAjaxDataTable('#tabel_pelaporan', true);
         });
 
@@ -271,6 +238,7 @@
                 method: 'PUT',
                 confirm: confirm,
                 onSuccess: function() {
+                    $('#modal_detail').modal('hide');
                     reloadPelaporan();
                 }
             });
@@ -290,6 +258,7 @@
                             url: '{{ route("$routePrefix.detail", ':id') }}'.replace(':id', id),
                             onSuccess: function(res) {
                                 $('#detail_content').html(res.data.html);
+                                $('.periksa-tombol').data('id', id).toggleClass('d-none', !res.data.bisa_diperiksa);
                                 $('#modal_detail').modal('show');
                             }
                         });
@@ -300,14 +269,15 @@
                         selector: '.verify-data',
                         handler: function(el, id) {
                             changePelaporanStatus('{{ route("$routePrefix.verify", ':id') }}', id, {
-                                title: 'Verifikasi laporan?',
+                                title: 'Terima laporan ini?',
                                 text: 'Pastikan uang dan barang yang diterima sesuai dengan rinciannya. Setelah ini laporan terkunci.',
-                                confirmText: 'Ya, verifikasi'
+                                confirmText: 'Ya, terima'
                             });
                         }
                     }, {
                         selector: '.return-data',
                         handler: function(el, id) {
+                            $('#modal_detail').modal('hide');
                             resetFormById('#form_return');
                             $('#modal_return').modal('show');
                             ajaxFormSubmit({
