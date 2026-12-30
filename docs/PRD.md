@@ -149,7 +149,7 @@ Bagian 5.1–5.7 = Fase 1, 5.8–5.11 = Fase 2.
 - Nama periode tidak diinput, dibentuk dari tahun Hijriah: "Ramadan 1448 H / 2027".
 - Form tambah terisi otomatis dari periode terakhir: tahun +1 serta salinan harga dan ketentuan zakatnya (periode lama tidak ikut berubah). Tanggal diisi manual.
 - Status: **Belum Dibuka** → **Dibuka** → **Ditutup**, otomatis dari tanggal hari ini terhadap tanggal buka & tutup (keduanya termasuk), tidak disimpan. Rentang tanggal antar periode tidak boleh bertumpuk, jadi hanya satu periode dibuka pada satu waktu.
-- Periode yang ditutup terkunci; untuk koreksi, buka kembali dengan memperpanjang tanggal tutup. Menutup lebih awal = memajukan tanggal tutup. Hanya periode yang belum dibuka dan belum punya laporan yang bisa dihapus (soft delete).
+- Periode yang ditutup terkunci; untuk koreksi, buka kembali dengan memperpanjang tanggal tutup. Menutup lebih awal = memajukan tanggal tutup. Tanggal buka & tutup harus tetap mencakup tanggal semua laporan yang sudah ada di periode itu. Hanya periode yang belum dibuka dan belum punya laporan yang bisa dihapus (soft delete).
 - Harga dan takaran tidak bisa diubah setelah ada laporan yang diverifikasi; ketentuan yang sudah dipakai laporan tidak bisa dihapus.
 
 ### 5.12 Pelaporan Zakat (`/m/pelaporan`, `/u/pelaporan`)

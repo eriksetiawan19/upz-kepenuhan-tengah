@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Helpers\SecurityHelper;
 use App\Models\LogAktivitas;
+use App\Models\Pelaporan;
 use App\Models\PetugasMasjid;
 use App\Models\Periode;
 use App\Models\KetentuanZakat;
@@ -108,6 +109,28 @@ class PeriodeTest extends TestCase
         $this->ajax()->post('/u/periode', ['ketentuan' => [0 => ['name' => 'A', 'harga_per_kg' => '0'], 2 => ['name' => 'a', 'harga_per_kg' => '']]] + self::DATA)
             ->assertStatus(422)->assertJsonValidationErrors(['ketentuan.0.harga_per_kg', 'ketentuan.2.name' => 'Nama ketentuan tidak boleh sama.', 'ketentuan.2.harga_per_kg' => 'Harga per kg wajib diisi.']);
         $this->assertSame(0, Periode::count());
+    }
+
+    public function test_dates_must_cover_existing_laporan(): void
+    {
+        $this->actingAs($this->makeUser('Admin UPZ'));
+        $this->ajax()->post('/u/periode', self::DATA)->assertOk();
+        $periode = Periode::firstOrFail();
+        $this->travelTo('2027-03-01 10:00:00');
+        Pelaporan::factory()->create(['periode_id' => $periode->id, 'tanggal' => '2027-02-15']);
+        $terakhir = Pelaporan::factory()->create(['periode_id' => $periode->id, 'tanggal' => '2027-02-25']);
+        $simpan = fn(string $buka, string $tutup) => $this->ajax()->put($this->url($periode), ['tanggal_buka' => $buka, 'tanggal_tutup' => $tutup] + self::DATA);
+
+        $simpan('2027-02-16', '2027-02-24')->assertStatus(422)->assertJsonValidationErrors([
+            'tanggal_buka' => 'Sudah ada laporan tanggal 15 Februari 2027, tanggal buka tidak boleh setelah itu.',
+            'tanggal_tutup' => 'Sudah ada laporan tanggal 25 Februari 2027, tanggal tutup tidak boleh sebelum itu.',
+        ]);
+
+        // Laporan yang sudah dihapus tidak dihitung; tepat di tanggal laporan boleh.
+        Pelaporan::factory()->create(['periode_id' => $periode->id, 'tanggal' => '2027-02-28'])->delete();
+        $simpan('2027-02-15', '2027-02-25')->assertOk();
+        $this->assertSame(Periode::STATUS_CLOSED, $periode->fresh()->status);
+        $this->assertModelExists($terakhir);
     }
 
     public function test_ketentuan_are_synced_per_periode(): void

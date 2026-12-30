@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\User\ZakatFitrah;
 
+use App\Helpers\FunctionHelper;
 use App\Helpers\SecurityHelper;
+use App\Models\Pelaporan;
 use App\Models\Periode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,7 +36,10 @@ class PeriodeRequest extends FormRequest
         ];
     }
 
-    /** Rentang tanggal tidak boleh bertumpuk dengan periode lain, agar hanya satu periode yang dibuka pada satu waktu. */
+    /**
+     * Rentang tanggal tidak boleh bertumpuk dengan periode lain, agar hanya satu periode yang dibuka pada satu waktu,
+     * dan harus mencakup tanggal semua laporan yang sudah ada di periode ini (status apa pun).
+     */
     public function after(): array
     {
         return [function (Validator $validator) {
@@ -51,7 +56,29 @@ class PeriodeRequest extends FormRequest
             if ($other) {
                 $validator->errors()->add('tanggal_buka', "Rentang tanggal bertumpuk dengan periode {$other->name}.");
             }
+
+            if ($id) {
+                $this->validateTanggalLaporan($validator, $id);
+            }
         }];
+    }
+
+    private function validateTanggalLaporan(Validator $validator, int $id): void
+    {
+        $laporan = Pelaporan::where('periode_id', $id);
+        $pertama = $laporan->min('tanggal');
+        $terakhir = $laporan->max('tanggal');
+        if (!$pertama) {
+            return;
+        }
+
+        // Dipotong ke Y-m-d: SQLite (test) menyimpan kolom date beserta jamnya.
+        if ($this->input('tanggal_buka') > substr($pertama, 0, 10)) {
+            $validator->errors()->add('tanggal_buka', 'Sudah ada laporan tanggal ' . FunctionHelper::dateFormatter($pertama) . ', tanggal buka tidak boleh setelah itu.');
+        }
+        if ($this->input('tanggal_tutup') < substr($terakhir, 0, 10)) {
+            $validator->errors()->add('tanggal_tutup', 'Sudah ada laporan tanggal ' . FunctionHelper::dateFormatter($terakhir) . ', tanggal tutup tidak boleh sebelum itu.');
+        }
     }
 
     /** id ketentuan ter-encode; yang kosong/tidak valid menjadi null = ketentuan baru. */
