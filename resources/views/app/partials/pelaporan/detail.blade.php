@@ -1,39 +1,39 @@
-{{-- Isi modal detail setoran ($setoran beserta relasinya), dirender server lewat endpoint detail. --}}
-@use('App\Models\Setoran')
+{{-- Isi modal detail laporan ($pelaporan beserta relasinya), dirender server lewat endpoint detail. --}}
+@use('App\Models\Pelaporan')
 @php
-    $periode = $setoran->periode;
+    $periode = $pelaporan->periode;
     // Judul kelompok => [baris [penerimaan, jumlah, nilai], subtotal]
     $kelompok = [
         'Zakat Fitrah' => [
-            $setoran->fitrah->flatMap(
+            $pelaporan->fitrah->flatMap(
                 fn($row) => [
                     ["{$row->ketentuan->name} – uang", "{$row->jiwa_lk} LK + {$row->jiwa_pr} PR = {$row->jiwaUang()} jiwa", $row->jiwaUang() * $periode->pricePerPerson($row->ketentuan)],
                     ["{$row->ketentuan->name} – beras", "{$row->beras_lk} LK + {$row->beras_pr} PR = {$row->jiwaBeras()} jiwa (± " . FunctionHelper::numberFormatter($row->jiwaBeras() * $periode->takaran_beras) . ' kg)', $row->jiwaBeras() * $periode->pricePerPerson($row->ketentuan)],
                 ],
             ),
-            $setoran->nilaiFitrah(),
+            $pelaporan->nilaiFitrah(),
         ],
         'Zakat Mal' => [
             collect([
-                ['Padi', "{$setoran->padi_orang} orang, " . FunctionHelper::numberFormatter($setoran->padi_gantang) . ' gantang', $setoran->nilaiPadi()],
-                ['Tijarah, Perhiasan, Ternak, dll.', "{$setoran->mal_orang} orang", $setoran->mal_nominal],
+                ['Padi', "{$pelaporan->padi_orang} orang, " . FunctionHelper::numberFormatter($pelaporan->padi_gantang) . ' gantang', $pelaporan->nilaiPadi()],
+                ['Tijarah, Perhiasan, Ternak, dll.', "{$pelaporan->mal_orang} orang", $pelaporan->mal_nominal],
             ]),
-            $setoran->nilaiMal(),
+            $pelaporan->nilaiMal(),
         ],
     ];
     $info = [
-        'Masjid' => $setoran->masjid?->name,
+        'Masjid' => $pelaporan->masjid?->name,
         'Periode' => $periode->name,
-        'Tahap' => $setoran->tahap,
-        'Tanggal Setor' => FunctionHelper::dateFormatter($setoran->tanggal),
-        'Status' => Setoran::STATUSES[$setoran->status],
-        'Diajukan' => FunctionHelper::dateTimeFormatter($setoran->diajukan_at),
-        'Diverifikasi' => $setoran->diverifikasi_at ? FunctionHelper::dateTimeFormatter($setoran->diverifikasi_at) . ' oleh ' . $setoran->verifikator?->name : null,
-        'Catatan' => $setoran->catatan,
+        'Tahap' => $pelaporan->tahap,
+        'Tanggal Laporan' => FunctionHelper::dateFormatter($pelaporan->tanggal),
+        'Status' => Pelaporan::STATUSES[$pelaporan->status],
+        'Diajukan' => FunctionHelper::dateTimeFormatter($pelaporan->diajukan_at),
+        'Diverifikasi' => $pelaporan->diverifikasi_at ? FunctionHelper::dateTimeFormatter($pelaporan->diverifikasi_at) . ' oleh ' . $pelaporan->verifikator?->name : null,
+        'Catatan' => $pelaporan->catatan,
     ];
 @endphp
-@if ($setoran->status === Setoran::STATUS_RETURNED && $setoran->catatan_verifikasi)
-    <div class="alert app-soft-danger"><strong>Perlu diperbaiki:</strong> {{ $setoran->catatan_verifikasi }}</div>
+@if ($pelaporan->status === Pelaporan::STATUS_RETURNED && $pelaporan->catatan_verifikasi)
+    <div class="alert app-soft-danger"><strong>Perlu diperbaiki:</strong> {{ $pelaporan->catatan_verifikasi }}</div>
 @endif
 <div class="row g-3 mb-4">
     @foreach (array_filter($info) as $label => $value)
@@ -69,20 +69,20 @@
             @endforeach
         </tbody>
         <tfoot>
-            @if ($setoran->total() !== $setoran->uangTunai())
+            @if ($pelaporan->total() !== $pelaporan->uangTunai())
                 <tr>
                     <td colspan="2">Uang tunai yang diserahkan</td>
-                    <td class="text-end fw-semibold">{{ FunctionHelper::moneyFormatter($setoran->uangTunai()) }}</td>
+                    <td class="text-end fw-semibold">{{ FunctionHelper::moneyFormatter($pelaporan->uangTunai()) }}</td>
                 </tr>
                 <tr>
                     <td colspan="2">Nilai beras dan padi</td>
-                    <td class="text-end fw-semibold">{{ FunctionHelper::moneyFormatter($setoran->total() - $setoran->uangTunai()) }}</td>
+                    <td class="text-end fw-semibold">{{ FunctionHelper::moneyFormatter($pelaporan->total() - $pelaporan->uangTunai()) }}</td>
                 </tr>
             @endif
             <tr class="fw-bold">
                 <td>Total nilai</td>
-                <td>{{ $setoran->totalJiwa() }} jiwa fitrah</td>
-                <td class="text-end">{{ FunctionHelper::moneyFormatter($setoran->total()) }}</td>
+                <td>{{ $pelaporan->totalJiwa() }} jiwa fitrah</td>
+                <td class="text-end">{{ FunctionHelper::moneyFormatter($pelaporan->total()) }}</td>
             </tr>
         </tfoot>
     </table>

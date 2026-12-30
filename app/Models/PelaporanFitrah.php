@@ -6,11 +6,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Jumlah jiwa zakat fitrah untuk satu ketentuan dalam sebuah setoran: `jiwa_*` dibayar uang, `beras_*` dibayar beras. Harga per jiwanya sama. */
+/** Jumlah jiwa zakat fitrah untuk satu ketentuan dalam sebuah laporan: `jiwa_*` dibayar uang, `beras_*` dibayar beras. Harga per jiwanya sama. */
 #[Fillable(['ketentuan_zakat_id', 'jiwa_lk', 'jiwa_pr', 'beras_lk', 'beras_pr'])]
-class SetoranFitrah extends Model
+class PelaporanFitrah extends Model
 {
-    protected $table = 'setoran_fitrah';
+    protected $table = 'pelaporan_fitrah';
 
     public $timestamps = false;
 

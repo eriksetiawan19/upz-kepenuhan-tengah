@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\User\ZakatFitrah\PembagianController;
 use App\Http\Controllers\User\ZakatFitrah\PeriodeController;
-use App\Http\Controllers\User\ZakatFitrah\SetoranController;
+use App\Http\Controllers\User\ZakatFitrah\PelaporanController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(PeriodeController::class)->prefix('periode')->name('periode.')->group(function () {
@@ -15,8 +15,8 @@ Route::controller(PeriodeController::class)->prefix('periode')->name('periode.')
     Route::delete('/{id}', 'destroy')->name('destroy')->middleware("permission:$p.delete");
 });
 
-Route::controller(SetoranController::class)->prefix('setoran')->name('setoran.')->group(function () {
-    $p = 'setoran';
+Route::controller(PelaporanController::class)->prefix('pelaporan')->name('pelaporan.')->group(function () {
+    $p = 'pelaporan';
     Route::get('/', 'index')->name('index')->middleware("permission:$p.view");
     Route::get('/create', 'create')->name('create')->middleware("permission:$p.create");
     Route::get('/{id}/edit', 'edit')->name('edit')->middleware("permission:$p.edit");

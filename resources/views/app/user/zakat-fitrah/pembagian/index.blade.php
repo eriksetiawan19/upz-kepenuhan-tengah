@@ -20,9 +20,9 @@
             <div class="alert app-soft-success mb-3">Pembagian <strong>sudah ditetapkan</strong> pada {{ FunctionHelper::dateTimeFormatter($ditetapkan) }} dan bisa dilihat masjid.</div>
         @else
             <div class="alert app-soft-info mb-3">
-                Angka di halaman ini <strong>masih sementara</strong>, dihitung dari setoran yang sudah diverifikasi. Masjid baru melihat hasilnya setelah pembagian ditetapkan.
+                Angka di halaman ini <strong>masih sementara</strong>, dihitung dari laporan yang sudah diverifikasi. Masjid baru melihat hasilnya setelah pembagian ditetapkan.
                 @if ($hasil['menunggu'])
-                    <div class="mt-1"><strong>{{ $hasil['menunggu'] }} setoran</strong> masih menunggu verifikasi.</div>
+                    <div class="mt-1"><strong>{{ $hasil['menunggu'] }} laporan</strong> masih menunggu verifikasi.</div>
                 @endif
             </div>
         @endif
@@ -289,7 +289,7 @@
                             method: 'PUT',
                             confirm: {
                                 title: 'Tetapkan pembagian?',
-                                text: 'Persentase, jumlah penerima, dan setoran yang sudah diverifikasi akan terkunci, dan masjid bisa melihat hasilnya.',
+                                text: 'Persentase, jumlah penerima, dan laporan yang sudah diverifikasi akan terkunci, dan masjid bisa melihat hasilnya.',
                                 confirmText: 'Ya, tetapkan'
                             },
                             onSuccess: reloadPembagian

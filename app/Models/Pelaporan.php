@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\SetoranFactory;
+use Database\Factories\PelaporanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,17 +11,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Satu kali setoran (tahap) zakat dari masjid ke UPZ, berisi penerimaan baru sejak setoran sebelumnya (bukan kumulatif).
+ * Satu kali laporan (tahap) zakat dari masjid ke UPZ, berisi penerimaan baru sejak laporan sebelumnya (bukan kumulatif).
  * Hanya jumlah jiwa/orang/gantang/nominal yang disimpan; nilai rupiah dihitung dari harga di periodenya.
- * `status`, `tahap`, dan data verifikasi hanya diubah lewat SetoranService.
+ * `status`, `tahap`, dan data verifikasi hanya diubah lewat PelaporanService.
  */
 #[Fillable(['tanggal', 'padi_orang', 'padi_gantang', 'mal_orang', 'mal_nominal', 'catatan'])]
-class Setoran extends Model
+class Pelaporan extends Model
 {
-    /** @use HasFactory<SetoranFactory> */
+    /** @use HasFactory<PelaporanFactory> */
     use HasFactory, SoftDeletes;
 
-    protected $table = 'setoran';
+    protected $table = 'pelaporan';
 
     const STATUS_DRAFT = 'draft';
     const STATUS_SUBMITTED = 'submitted';
@@ -36,7 +36,7 @@ class Setoran extends Model
         self::STATUS_RETURNED => 'Dikembalikan',
     ];
 
-    /** Status yang boleh diedit/dihapus, per pihak. Setoran terverifikasi terkunci untuk keduanya. */
+    /** Status yang boleh diedit/dihapus, per pihak. Laporan terverifikasi terkunci untuk keduanya. */
     const EDITABLE_MASJID = [self::STATUS_DRAFT, self::STATUS_RETURNED];
     const EDITABLE_PENGURUS = [self::STATUS_SUBMITTED, self::STATUS_RETURNED];
 
@@ -73,7 +73,7 @@ class Setoran extends Model
     /** Zakat fitrah (uang & beras), satu baris per ketentuan. */
     public function fitrah(): HasMany
     {
-        return $this->hasMany(SetoranFitrah::class)->orderBy('ketentuan_zakat_id');
+        return $this->hasMany(PelaporanFitrah::class)->orderBy('ketentuan_zakat_id');
     }
 
     /** Jumlah jiwa zakat fitrah (uang + beras). */
@@ -123,7 +123,7 @@ class Setoran extends Model
         return round($this->fitrah->sum(fn($baris) => $baris->jiwaBeras()) * $this->periode->takaran_beras, 2);
     }
 
-    /** Total nilai setoran (rupiah), termasuk beras & padi yang dinilai dengan uang. */
+    /** Total nilai laporan (rupiah), termasuk beras & padi yang dinilai dengan uang. */
     public function total(): int
     {
         return $this->nilaiFitrah() + $this->nilaiMal();

@@ -4,13 +4,13 @@ namespace Database\Factories;
 
 use App\Models\Masjid;
 use App\Models\Periode;
-use App\Models\Setoran;
+use App\Models\Pelaporan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Setoran>
+ * @extends Factory<Pelaporan>
  */
-class SetoranFactory extends Factory
+class PelaporanFactory extends Factory
 {
     public function definition(): array
     {
@@ -21,7 +21,7 @@ class SetoranFactory extends Factory
             'tanggal' => today(),
             'mal_orang' => 1,
             'mal_nominal' => 1000000,
-            'status' => Setoran::STATUS_DRAFT,
+            'status' => Pelaporan::STATUS_DRAFT,
         ];
     }
 

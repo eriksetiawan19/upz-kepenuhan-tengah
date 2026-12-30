@@ -4,7 +4,7 @@ use App\Http\Controllers\Masjid\DashboardController;
 use App\Http\Controllers\Masjid\PembagianController;
 use App\Http\Controllers\Masjid\ProfilController;
 use App\Http\Controllers\Masjid\PetugasController;
-use App\Http\Controllers\Masjid\SetoranController;
+use App\Http\Controllers\Masjid\PelaporanController;
 use Illuminate\Support\Facades\Route;
 
 // Prefix URL /m dan nama route masjid.* diberikan di routes/web.php.
@@ -13,7 +13,7 @@ Route::redirect('/', '/m/dashboard');
 
 Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
 
-Route::controller(SetoranController::class)->prefix('setoran')->name('setoran.')->group(function () {
+Route::controller(PelaporanController::class)->prefix('pelaporan')->name('pelaporan.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/datatable', 'datatable')->name('datatable');
     Route::get('/create', 'create')->name('create');

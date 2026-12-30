@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Datatable;
 
 use App\Services\ZakatFitrah\PeriodeService;
-use App\Services\ZakatFitrah\SetoranService;
+use App\Services\ZakatFitrah\PelaporanService;
 use Illuminate\Http\Request;
 
 class ZakatFitrahController extends _BaseDatatableController
@@ -13,7 +13,7 @@ class ZakatFitrahController extends _BaseDatatableController
         return $service->datatable($request);
     }
 
-    public function setoran(Request $request, SetoranService $service)
+    public function pelaporan(Request $request, PelaporanService $service)
     {
         return $service->datatable($request);
     }

@@ -4,7 +4,7 @@ namespace App\Http\Requests\User\ZakatFitrah;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class ReturnSetoranRequest extends FormRequest
+class ReturnPelaporanRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -1,10 +1,10 @@
 {{--
-    Halaman setoran zakat, dipakai pengurus (/u/setoran) dan petugas masjid (/m/setoran).
+    Halaman laporan zakat, dipakai pengurus (/u/pelaporan) dan petugas masjid (/m/pelaporan).
     $pengurus       → true: kolom & filter masjid, verifikasi, input atas nama masjid
     $datatableRoute → nama route datatable
     Dari controller: $periode (yang sedang dibuka, atau null), $periodeOptions, $filterPeriode.
 --}}
-@use('App\Models\Setoran')
+@use('App\Models\Pelaporan')
 @php
     $canCreate = $periode && (!$pengurus || auth()->user()->can("$permission.create"));
 // Kartu ringkasan: [kunci nilai, judul, [keterangan => kunci]]; kunci = isi `ringkasan` dari datatable.
@@ -12,7 +12,7 @@
         ['fitrah', 'Zakat Fitrah', ['' => 'jiwa']],
         ['mal', 'Zakat Mal', ['' => 'orang']],
         ['total', 'Total Nilai', ['Uang tunai' => 'uang_tunai', 'Beras' => 'beras', 'Padi' => 'padi']],
-        ['terverifikasi', 'Sudah Diverifikasi', ['' => 'setoran']],
+        ['terverifikasi', 'Sudah Diverifikasi', ['' => 'pelaporan']],
     ];
 @endphp
 @if (session('error'))
@@ -23,7 +23,7 @@
         <strong>{{ $periode->name }}</strong> sedang dibuka sampai {{ FunctionHelper::dateFormatter($periode->tanggal_tutup) }}.
     </div>
 @else
-    <div class="alert app-soft-warning mb-3">Belum ada periode yang dibuka, setoran belum bisa diisi.</div>
+    <div class="alert app-soft-warning mb-3">Belum ada periode yang dibuka, laporan belum bisa diisi.</div>
 @endif
 
 <div class="row g-3 mb-3">
@@ -46,7 +46,7 @@
     <div class="card-body">
         <div class="mb-4">
             @if ($canCreate)
-                <a href="{{ route("$routePrefix.create") }}" class="btn btn-primary btn-sm"><i class="ph ph-plus"></i>Tambah Setoran</a>
+                <a href="{{ route("$routePrefix.create") }}" class="btn btn-primary btn-sm"><i class="ph ph-plus"></i>Tambah Laporan</a>
             @endif
             <button class="btn btn-light btn-sm" id="datatable_columns"><i class="ph ph-columns"></i>Kolom</button>
         </div>
@@ -63,11 +63,11 @@
                 <x-form-select id="filter_periode" :options="$periodeOptions" :value="$filterPeriode" placeholder="Semua periode" size="sm" bare />
             </div>
             <div class="col-sm-6 col-lg-3">
-                <x-form-select id="filter_status" :options="Setoran::STATUSES" placeholder="Semua status" size="sm" bare />
+                <x-form-select id="filter_status" :options="Pelaporan::STATUSES" placeholder="Semua status" size="sm" bare />
             </div>
         </div>
     </div>
-    <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_setoran">
+    <table class="table table-hover table-row-dashed card-table text-nowrap w-100" id="tabel_pelaporan">
         <thead>
             <tr>
                 <th style="width: 3rem">No</th>
@@ -90,7 +90,7 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modal_detail_title">Detail Setoran</h5>
+                <h5 class="modal-title" id="modal_detail_title">Detail Laporan</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body" id="detail_content"></div>
@@ -102,8 +102,8 @@
 </div>
 
 @if ($pengurus)
-    <x-modal-form modalId="modal_return" formId="form_return" title="Kembalikan Setoran" submitText="Kembalikan">
-        <p class="text-muted">Setoran dikembalikan ke masjid untuk diperbaiki dan diajukan ulang.</p>
+    <x-modal-form modalId="modal_return" formId="form_return" title="Kembalikan Laporan" submitText="Kembalikan">
+        <p class="text-muted">Laporan dikembalikan ke masjid untuk diperbaiki dan diajukan ulang.</p>
         <x-form-textarea name="catatan_verifikasi" label="Yang perlu diperbaiki" maxlength="500" required />
     </x-modal-form>
 @endif
@@ -116,8 +116,8 @@
 @endpush
 @push('script')
     <script>
-        var setoranStatuses = @json(Setoran::STATUSES);
-        var setoranStatusVariants = {
+        var pelaporanStatuses = @json(Pelaporan::STATUSES);
+        var pelaporanStatusVariants = {
             draft: 'gray',
             submitted: 'warning',
             verified: 'success',
@@ -125,18 +125,18 @@
         };
 
         // Nilai dengan keterangan kecil di bawahnya.
-        function setoranCell(nilai, keterangan) {
+        function pelaporanCell(nilai, keterangan) {
             return nilai + '<div class="text-muted small fw-normal">' + keterangan + '</div>';
         }
 
         // Ringkasan mengikuti filter periode, masjid, dan status.
-        $('#tabel_setoran').on('xhr.dt', function(e, settings, json) {
+        $('#tabel_pelaporan').on('xhr.dt', function(e, settings, json) {
             $.each((json && json.ringkasan) || {}, function(key, value) {
                 $('#ringkasan_' + key).text(value);
             });
         });
 
-        initAjaxDataTable('#tabel_setoran', {
+        initAjaxDataTable('#tabel_pelaporan', {
             ajax: {
                 url: '{{ route($datatableRoute) }}',
                 data: function(d) {
@@ -174,7 +174,7 @@
                     orderable: false,
                     searchable: false,
                     render: function(data, type, row) {
-                        return setoranCell(data, row.jiwa + ' jiwa');
+                        return pelaporanCell(data, row.jiwa + ' jiwa');
                     }
                 }, {
                     data: 'mal_nilai',
@@ -186,13 +186,13 @@
                     searchable: false,
                     className: 'fw-semibold',
                     render: function(data, type, row) {
-                        return setoranCell(data, 'Tunai ' + row.uang_tunai);
+                        return pelaporanCell(data, 'Tunai ' + row.uang_tunai);
                     }
                 }, {
                     data: 'status',
                     searchable: false,
                     render: function(data) {
-                        return generateBadge(setoranStatuses[data] || data, setoranStatusVariants[data], true);
+                        return generateBadge(pelaporanStatuses[data] || data, pelaporanStatusVariants[data], true);
                     }
                 }, {
                     data: 'dropdown_item',
@@ -207,16 +207,16 @@
         });
 
         $('#filter_periode, #filter_status, #filter_masjid').on('change', function() {
-            reloadAjaxDataTable('#tabel_setoran', true);
+            reloadAjaxDataTable('#tabel_pelaporan', true);
         });
 
-        function changeSetoranStatus(urlPattern, id, confirm) {
+        function changePelaporanStatus(urlPattern, id, confirm) {
             ajaxPostData({
                 url: urlPattern.replace(':id', id),
                 method: 'PUT',
                 confirm: confirm,
                 onSuccess: function() {
-                    reloadAjaxDataTable('#tabel_setoran');
+                    reloadAjaxDataTable('#tabel_pelaporan');
                 }
             });
         }
@@ -226,7 +226,7 @@
             editSelector: null,
             deleteUrlPattern: '{{ route("$routePrefix.destroy", ':id') }}',
             onSuccessProcess: function() {
-                reloadAjaxDataTable('#tabel_setoran');
+                reloadAjaxDataTable('#tabel_pelaporan');
             },
             customActions: [{
                     selector: '.detail-data',
@@ -244,9 +244,9 @@
                     {
                         selector: '.verify-data',
                         handler: function(el, id) {
-                            changeSetoranStatus('{{ route("$routePrefix.verify", ':id') }}', id, {
-                                title: 'Verifikasi setoran?',
-                                text: 'Pastikan uang dan barang yang diterima sesuai dengan rinciannya. Setelah ini setoran terkunci.',
+                            changePelaporanStatus('{{ route("$routePrefix.verify", ':id') }}', id, {
+                                title: 'Verifikasi laporan?',
+                                text: 'Pastikan uang dan barang yang diterima sesuai dengan rinciannya. Setelah ini laporan terkunci.',
                                 confirmText: 'Ya, verifikasi'
                             });
                         }
@@ -261,7 +261,7 @@
                                 url: '{{ route("$routePrefix.return", ':id') }}'.replace(':id', id),
                                 onSuccess: function() {
                                     $('#modal_return').modal('hide');
-                                    reloadAjaxDataTable('#tabel_setoran');
+                                    reloadAjaxDataTable('#tabel_pelaporan');
                                 }
                             });
                         }
@@ -270,9 +270,9 @@
                     {
                         selector: '.submit-data',
                         handler: function(el, id) {
-                            changeSetoranStatus('{{ route("$routePrefix.submit", ':id') }}', id, {
-                                title: 'Ajukan setoran?',
-                                text: 'Setelah diajukan, setoran tidak bisa diubah kecuali dikembalikan oleh UPZ.',
+                            changePelaporanStatus('{{ route("$routePrefix.submit", ':id') }}', id, {
+                                title: 'Ajukan laporan?',
+                                text: 'Setelah diajukan, laporan tidak bisa diubah kecuali dikembalikan oleh UPZ.',
                                 confirmText: 'Ya, ajukan'
                             });
                         }

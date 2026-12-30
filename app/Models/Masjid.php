@@ -32,9 +32,9 @@ class Masjid extends Model
         return $this->hasMany(PetugasMasjid::class);
     }
 
-    public function setoran(): HasMany
+    public function pelaporan(): HasMany
     {
-        return $this->hasMany(Setoran::class);
+        return $this->hasMany(Pelaporan::class);
     }
 
     public function mustahik(): HasMany

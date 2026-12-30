@@ -34,7 +34,7 @@
                 </div>
             </div>
         @else
-            <div class="alert app-soft-info mb-3">Jatah per orang <strong>belum ditetapkan</strong> UPZ. Hasilnya muncul di sini setelah setoran semua masjid diverifikasi.</div>
+            <div class="alert app-soft-info mb-3">Jatah per orang <strong>belum ditetapkan</strong> UPZ. Hasilnya muncul di sini setelah laporan semua masjid diverifikasi.</div>
         @endif
 
         @if ($canEdit)

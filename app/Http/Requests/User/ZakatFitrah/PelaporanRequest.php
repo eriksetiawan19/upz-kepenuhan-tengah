@@ -6,14 +6,14 @@ use App\Exceptions\AppException;
 use App\Helpers\SecurityHelper;
 use App\Models\Masjid;
 use App\Models\Periode;
-use App\Services\ZakatFitrah\SetoranService;
+use App\Services\ZakatFitrah\PelaporanService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Setoran selalu diisi untuk periode yang sedang dibuka. */
-class SetoranRequest extends FormRequest
+/** Laporan selalu diisi untuk periode yang sedang dibuka. */
+class PelaporanRequest extends FormRequest
 {
     private const JUMLAH = 'nullable|integer|between:0,100000';
 
@@ -77,15 +77,15 @@ class SetoranRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tanggal.after_or_equal' => 'Tanggal setoran tidak boleh sebelum periode dibuka.',
-            'tanggal.before_or_equal' => 'Tanggal setoran tidak boleh melewati hari ini.',
+            'tanggal.after_or_equal' => 'Tanggal laporan tidak boleh sebelum periode dibuka.',
+            'tanggal.before_or_equal' => 'Tanggal laporan tidak boleh melewati hari ini.',
         ];
     }
 
     protected function prepareForValidation(): void
     {
         $this->periode = Periode::withStatus(Periode::STATUS_OPEN)->first()
-            ?? throw new AppException(SetoranService::MSG_NO_OPEN_PERIODE, 409);
+            ?? throw new AppException(PelaporanService::MSG_NO_OPEN_PERIODE, 409);
 
         $this->merge(['masjid_id' => SecurityHelper::decode($this->input('masjid_id'))]);
         if (is_array($this->input('fitrah'))) {

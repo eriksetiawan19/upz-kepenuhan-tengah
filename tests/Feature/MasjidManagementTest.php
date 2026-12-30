@@ -34,7 +34,7 @@ class MasjidManagementTest extends TestCase
         $this->get('/u/petugas-masjid')->assertForbidden();
         $this->ajax()->post('/u/masjid', ['name' => 'X'])->assertForbidden();
         $this->ajax()->post('/datatable/master/petugas-masjid')->assertForbidden();
-        // Operator boleh memilih masjid untuk menginput setoran (setoran.view).
+        // Operator boleh memilih masjid untuk menginput laporan (pelaporan.view).
         $this->ajax()->get('/select2/masjid')->assertOk();
 
         // Halaman pengurus tetap memakai guard web walau modulnya bernama masjid.

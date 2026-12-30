@@ -9,15 +9,15 @@ use App\Models\Asnaf;
 use App\Models\Masjid;
 use App\Models\Mustahik;
 use App\Models\Periode;
-use App\Models\Setoran;
+use App\Models\Pelaporan;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pembagian zakat ke asnaf. Dana tiap asnaf = persentase x total setoran terverifikasi semua masjid, dibagi rata ke
+ * Pembagian zakat ke asnaf. Dana tiap asnaf = persentase x total laporan terverifikasi semua masjid, dibagi rata ke
  * jumlah penerimanya. Bagian tunai dibayar masjid dari penerimaannya, bagian voucher dari UPZ.
- * Angka berubah selama setoran masih masuk; setelah ditetapkan, setoran terverifikasi, persentase, dan jumlah orang terkunci.
+ * Angka berubah selama laporan masih masuk; setelah ditetapkan, laporan terverifikasi, persentase, dan jumlah orang terkunci.
  */
 class PembagianService
 {
@@ -45,11 +45,11 @@ class PembagianService
      */
     public function calculate(Periode $periode): array
     {
-        $semuaSetoran = $periode->setoran()->whereIn('status', [Setoran::STATUS_SUBMITTED, Setoran::STATUS_VERIFIED])->with('fitrah.ketentuan')->get()
+        $semuaPelaporan = $periode->pelaporan()->whereIn('status', [Pelaporan::STATUS_SUBMITTED, Pelaporan::STATUS_VERIFIED])->with('fitrah.ketentuan')->get()
             ->each->setRelation('periode', $periode);
-        $setoran = $semuaSetoran->where('status', Setoran::STATUS_VERIFIED);
-        $fitrah = $setoran->sum(fn($row) => $row->nilaiFitrah());
-        $mal = $setoran->sum(fn($row) => $row->nilaiMal());
+        $pelaporan = $semuaPelaporan->where('status', Pelaporan::STATUS_VERIFIED);
+        $fitrah = $pelaporan->sum(fn($row) => $row->nilaiFitrah());
+        $mal = $pelaporan->sum(fn($row) => $row->nilaiMal());
 
         $daftarAsnaf = $periode->asnaf()->with('mustahik')->get();
         $asnaf = $daftarAsnaf->map(function (Asnaf $row) use ($fitrah, $mal) {
@@ -69,14 +69,14 @@ class PembagianService
         });
 
         $jumlahPerMasjid = $daftarAsnaf->flatMap->mustahik->groupBy('masjid_id')->map(fn($baris) => $baris->pluck('jumlah', 'asnaf_id'));
-        $setoranPerMasjid = $setoran->groupBy('masjid_id');
+        $pelaporanPerMasjid = $pelaporan->groupBy('masjid_id');
         $masjid = Masjid::withTrashed()->orderBy('name')
             ->where(fn($query) => $query->where(fn($aktif) => $aktif->where('is_active', true)->whereNull('deleted_at'))
-                ->orWhereIn('id', $jumlahPerMasjid->keys()->merge($setoranPerMasjid->keys())))
+                ->orWhereIn('id', $jumlahPerMasjid->keys()->merge($pelaporanPerMasjid->keys())))
             ->get()
-            ->map(function (Masjid $row) use ($asnaf, $jumlahPerMasjid, $setoranPerMasjid) {
+            ->map(function (Masjid $row) use ($asnaf, $jumlahPerMasjid, $pelaporanPerMasjid) {
                 $jumlah = $asnaf->mapWithKeys(fn($baris) => [$baris['id'] => $jumlahPerMasjid->get($row->id)?->get($baris['id']) ?? 0]);
-                $penerimaan = ($setoranPerMasjid->get($row->id) ?? collect())->sum(fn($setoran) => $setoran->total());
+                $penerimaan = ($pelaporanPerMasjid->get($row->id) ?? collect())->sum(fn($pelaporan) => $pelaporan->total());
                 $tunai = $asnaf->sum(fn($baris) => $jumlah[$baris['id']] * $baris['tunai']);
 
                 return [
@@ -100,7 +100,7 @@ class PembagianService
             'disetor' => $masjid->sum('disetor'),
             'voucher' => $masjid->sum('voucher'),
             'sisa' => $fitrah + $mal - $asnaf->sum(fn($row) => $row['jumlah'] ? $row['per_orang'] * $row['jumlah'] : $row['dana']),
-            'menunggu' => $semuaSetoran->where('status', Setoran::STATUS_SUBMITTED)->count(),
+            'menunggu' => $semuaPelaporan->where('status', Pelaporan::STATUS_SUBMITTED)->count(),
         ];
     }
 
@@ -168,10 +168,10 @@ class PembagianService
             $periode = $this->lock($periodeId);
             $hasil = $this->calculate($periode);
             if (!$hasil['total']) {
-                throw new AppException('Belum ada setoran yang diverifikasi di periode ini.', 409);
+                throw new AppException('Belum ada laporan yang diverifikasi di periode ini.', 409);
             }
             if ($hasil['menunggu']) {
-                throw new AppException("Masih ada {$hasil['menunggu']} setoran yang belum diverifikasi atau dikembalikan.", 409);
+                throw new AppException("Masih ada {$hasil['menunggu']} laporan yang belum diverifikasi atau dikembalikan.", 409);
             }
             $kosong = $hasil['asnaf']->filter(fn($row) => $row['dana'] && !$row['jumlah'])->pluck('name');
             if ($kosong->isNotEmpty()) {
@@ -196,7 +196,7 @@ class PembagianService
         });
     }
 
-    /** Baris periode dikunci, sama seperti SetoranService, agar hitungan tidak berubah di tengah penetapan. */
+    /** Baris periode dikunci, sama seperti PelaporanService, agar hitungan tidak berubah di tengah penetapan. */
     private function lock($periodeId): Periode
     {
         $periode = Periode::lockForUpdate()->findOrFail($periodeId);

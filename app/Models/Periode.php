@@ -51,9 +51,9 @@ class Periode extends Model
         return $this->hasMany(KetentuanZakat::class)->orderBy('id');
     }
 
-    public function setoran(): HasMany
+    public function pelaporan(): HasMany
     {
-        return $this->hasMany(Setoran::class);
+        return $this->hasMany(Pelaporan::class);
     }
 
     /** Asnaf penerima zakat periode ini, sesuai urutan input. */

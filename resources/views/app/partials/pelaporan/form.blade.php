@@ -1,16 +1,16 @@
 {{--
-    Halaman isian setoran untuk periode yang sedang dibuka, dipakai pengurus dan petugas masjid.
-    Dari controller: $periode, $setoran (null = setoran baru), $encodedId, $pengurus.
-    data-harga di tiap baris hanya untuk menampilkan hitungan; nilai sebenarnya dihitung server (model Setoran).
+    Halaman isian laporan untuk periode yang sedang dibuka, dipakai pengurus dan petugas masjid.
+    Dari controller: $periode, $pelaporan (null = laporan baru), $encodedId, $pengurus.
+    data-harga di tiap baris hanya untuk menampilkan hitungan; nilai sebenarnya dihitung server (model Pelaporan).
 --}}
 @php
-    $jiwa = $setoran?->fitrah->keyBy('ketentuan_zakat_id');
+    $jiwa = $pelaporan?->fitrah->keyBy('ketentuan_zakat_id');
     // Isian per ketentuan: kolom => [label, kelas untuk hitungan].
     $kolomJiwa = [
-        'jiwa_lk' => ['Uang · LK', 'setoran-uang'],
-        'jiwa_pr' => ['Uang · PR', 'setoran-uang'],
-        'beras_lk' => ['Beras · LK', 'setoran-beras'],
-        'beras_pr' => ['Beras · PR', 'setoran-beras'],
+        'jiwa_lk' => ['Uang · LK', 'pelaporan-uang'],
+        'jiwa_pr' => ['Uang · PR', 'pelaporan-uang'],
+        'beras_lk' => ['Beras · LK', 'pelaporan-beras'],
+        'beras_pr' => ['Beras · PR', 'pelaporan-beras'],
     ];
 @endphp
 <x-app-layout :web="$web">
@@ -21,10 +21,10 @@
     <form id="form_data" novalidate autocomplete="off">
         <div class="row g-3">
             <div class="col-xxl-8">
-                @if ($setoran?->catatan_verifikasi)
-                    <div class="alert app-soft-danger mb-3"><strong>Perlu diperbaiki:</strong> {{ $setoran->catatan_verifikasi }}</div>
+                @if ($pelaporan?->catatan_verifikasi)
+                    <div class="alert app-soft-danger mb-3"><strong>Perlu diperbaiki:</strong> {{ $pelaporan->catatan_verifikasi }}</div>
                 @endif
-                <div class="alert app-soft-info mb-3">Isi <strong>penerimaan baru saja</strong>, yaitu yang belum masuk di setoran sebelumnya. Yang tidak ada boleh dikosongkan.</div>
+                <div class="alert app-soft-info mb-3">Isi <strong>penerimaan baru saja</strong>, yaitu yang belum masuk di laporan sebelumnya. Yang tidak ada boleh dikosongkan.</div>
 
                 <div class="card mb-3">
                     <div class="card-body">
@@ -33,10 +33,10 @@
                                 <div class="form-label">Periode</div>
                                 <div class="fw-semibold">{{ $periode->name }}</div>
                             </div>
-                            @if ($setoran)
+                            @if ($pelaporan)
                                 <div class="col-md-4 mb-3">
-                                    <div class="form-label">Setoran</div>
-                                    <div class="fw-semibold">{{ $pengurus ? $setoran->masjid?->name . ' · ' : '' }}Tahap {{ $setoran->tahap }}</div>
+                                    <div class="form-label">Laporan</div>
+                                    <div class="fw-semibold">{{ $pengurus ? $pelaporan->masjid?->name . ' · ' : '' }}Tahap {{ $pelaporan->tahap }}</div>
                                 </div>
                             @elseif ($pengurus)
                                 <div class="col-md-4">
@@ -44,7 +44,7 @@
                                 </div>
                             @endif
                             <div class="col-md-4">
-                                <x-form-date name="tanggal" label="Tanggal Setor" :value="($setoran?->tanggal ?? today())->format('Y-m-d')" :minDate="$periode->tanggal_buka->format('Y-m-d')" maxDate="today" required />
+                                <x-form-date name="tanggal" label="Tanggal Laporan" :value="($pelaporan?->tanggal ?? today())->format('Y-m-d')" :minDate="$periode->tanggal_buka->format('Y-m-d')" maxDate="today" required />
                             </div>
                         </div>
                     </div>
@@ -74,8 +74,8 @@
                                         @endforeach
                                         <div class="col-12 col-lg-2 mb-3 text-lg-end">
                                             <div class="form-label">Jumlah</div>
-                                            <div class="fw-semibold text-nowrap setoran-subtotal">Rp 0</div>
-                                            <div class="text-muted small setoran-berat"></div>
+                                            <div class="fw-semibold text-nowrap pelaporan-subtotal">Rp 0</div>
+                                            <div class="text-muted small pelaporan-berat"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -93,10 +93,10 @@
                                 <h3 class="h6 mb-3">Padi <span class="text-muted fw-normal">· {{ FunctionHelper::moneyFormatter($periode->harga_padi) }}/gantang</span></h3>
                                 <div class="row gx-3">
                                     <div class="col-6">
-                                        <x-form-input-number name="padi_orang" :value="$setoran?->padi_orang ?: null" label="Jumlah Orang" append="orang" placeholder="0" />
+                                        <x-form-input-number name="padi_orang" :value="$pelaporan?->padi_orang ?: null" label="Jumlah Orang" append="orang" placeholder="0" />
                                     </div>
                                     <div class="col-6">
-                                        <x-form-input-number name="padi_gantang" :value="$setoran?->padi_gantang ?: null" label="Jumlah Padi" :decimals="2" append="gantang" placeholder="0" />
+                                        <x-form-input-number name="padi_gantang" :value="$pelaporan?->padi_gantang ?: null" label="Jumlah Padi" :decimals="2" append="gantang" placeholder="0" />
                                     </div>
                                 </div>
                             </div>
@@ -104,10 +104,10 @@
                                 <h3 class="h6 mb-3">Tijarah, Perhiasan, Ternak, dll.</h3>
                                 <div class="row gx-3">
                                     <div class="col-5">
-                                        <x-form-input-number name="mal_orang" :value="$setoran?->mal_orang ?: null" label="Jumlah Orang" append="orang" placeholder="0" />
+                                        <x-form-input-number name="mal_orang" :value="$pelaporan?->mal_orang ?: null" label="Jumlah Orang" append="orang" placeholder="0" />
                                     </div>
                                     <div class="col-7">
-                                        <x-form-input-number name="mal_nominal" :value="$setoran?->mal_nominal ?: null" label="Jumlah Uang" prepend="Rp" placeholder="0" />
+                                        <x-form-input-number name="mal_nominal" :value="$pelaporan?->mal_nominal ?: null" label="Jumlah Uang" prepend="Rp" placeholder="0" />
                                     </div>
                                 </div>
                             </div>
@@ -117,30 +117,30 @@
 
                 <div class="card">
                     <div class="card-body">
-                        <x-form-textarea name="catatan" label="Catatan" :value="$setoran?->catatan" rows="2" maxlength="500" placeholder="Opsional" />
+                        <x-form-textarea name="catatan" label="Catatan" :value="$pelaporan?->catatan" rows="2" maxlength="500" placeholder="Opsional" />
                     </div>
                 </div>
             </div>
 
             <div class="col-xxl-4">
-                <div class="card setoran-ringkasan">
+                <div class="card pelaporan-ringkasan">
                     <div class="card-body">
                         <h2 class="h5 mb-3">Ringkasan</h2>
                         <div class="p-3 mb-3 rounded app-soft-primary">
                             @foreach (['fitrah' => 'Zakat fitrah', 'mal' => 'Zakat mal'] as $key => $label)
                                 <div class="d-flex justify-content-between gap-3 fw-semibold">
                                     <span>{{ $label }}</span>
-                                    <span class="text-end" id="setoran_rincian_{{ $key }}">-</span>
+                                    <span class="text-end" id="pelaporan_rincian_{{ $key }}">-</span>
                                 </div>
                             @endforeach
                             <div class="d-flex justify-content-between gap-3 fw-bold fs-6 my-2 py-2 border-top border-bottom">
                                 <span>Total nilai</span>
-                                <span class="text-end" id="setoran_total">Rp 0</span>
+                                <span class="text-end" id="pelaporan_total">Rp 0</span>
                             </div>
                             @foreach (['tunai' => 'Uang tunai', 'beras' => 'Beras', 'padi' => 'Padi'] as $key => $label)
                                 <div class="d-flex justify-content-between gap-3">
                                     <span>{{ $label }}</span>
-                                    <span class="text-end" id="setoran_rincian_{{ $key }}">-</span>
+                                    <span class="text-end" id="pelaporan_rincian_{{ $key }}">-</span>
                                 </div>
                             @endforeach
                         </div>
@@ -157,69 +157,69 @@
 
     @push('script')
         <script>
-            var setoranHargaPadi = {{ $periode->harga_padi }};
-            var setoranTakaranBeras = {{ $periode->takaran_beras }};
+            var pelaporanHargaPadi = {{ $periode->harga_padi }};
+            var pelaporanTakaranBeras = {{ $periode->takaran_beras }};
 
-            function setoranAngka(id) {
+            function pelaporanAngka(id) {
                 return parseFloat($('#' + id).val()) || 0;
             }
 
-            function setoranRupiah(nilai) {
+            function pelaporanRupiah(nilai) {
                 return 'Rp ' + nilai.toLocaleString('id-ID');
             }
 
-            function setoranDesimal(nilai) {
+            function pelaporanDesimal(nilai) {
                 return nilai.toLocaleString('id-ID', { maximumFractionDigits: 2 });
             }
 
             // Jumlah isian dari beberapa input tampilan x-form-input-number.
-            function setoranJumlah($input) {
+            function pelaporanJumlah($input) {
                 return $input.get().reduce(function(jumlah, el) {
-                    return jumlah + setoranAngka($(el).data('target'));
+                    return jumlah + pelaporanAngka($(el).data('target'));
                 }, 0);
             }
 
             // Mis. "72,5 kg (senilai Rp 957.000)".
-            function setoranBarang(jumlah, satuan, nilai) {
-                return jumlah ? setoranDesimal(jumlah) + ' ' + satuan + ' (senilai ' + setoranRupiah(nilai) + ')' : '-';
+            function pelaporanBarang(jumlah, satuan, nilai) {
+                return jumlah ? pelaporanDesimal(jumlah) + ' ' + satuan + ' (senilai ' + pelaporanRupiah(nilai) + ')' : '-';
             }
 
-            // Hanya tampilan, rumusnya sama dengan model Setoran (uangTunai, beratBeras, total).
-            function updateSetoranTotal() {
+            // Hanya tampilan, rumusnya sama dengan model Pelaporan (uangTunai, beratBeras, total).
+            function updatePelaporanTotal() {
                 var jiwa = 0;
                 var total = 0;
                 var jiwaBeras = 0;
                 var nilaiBeras = 0;
                 $('#form_data .ketentuan-row').each(function() {
                     var harga = $(this).data('harga');
-                    var uang = setoranJumlah($(this).find('.setoran-uang'));
-                    var beras = setoranJumlah($(this).find('.setoran-beras'));
-                    $(this).find('.setoran-subtotal').text(setoranRupiah((uang + beras) * harga));
-                    $(this).find('.setoran-berat').text(beras ? 'Beras ' + setoranDesimal(beras * setoranTakaranBeras) + ' kg' : '');
+                    var uang = pelaporanJumlah($(this).find('.pelaporan-uang'));
+                    var beras = pelaporanJumlah($(this).find('.pelaporan-beras'));
+                    $(this).find('.pelaporan-subtotal').text(pelaporanRupiah((uang + beras) * harga));
+                    $(this).find('.pelaporan-berat').text(beras ? 'Beras ' + pelaporanDesimal(beras * pelaporanTakaranBeras) + ' kg' : '');
                     jiwa += uang + beras;
                     total += (uang + beras) * harga;
                     jiwaBeras += beras;
                     nilaiBeras += beras * harga;
                 });
-                var gantang = setoranAngka('padi_gantang');
-                var nilaiPadi = Math.round(Math.round(gantang * 100) * setoranHargaPadi / 100);
-                var nilaiMal = nilaiPadi + setoranAngka('mal_nominal');
-                $('#setoran_rincian_fitrah').text(jiwa.toLocaleString('id-ID') + ' jiwa · ' + setoranRupiah(total));
-                $('#setoran_rincian_mal').text(setoranRupiah(nilaiMal));
+                var gantang = pelaporanAngka('padi_gantang');
+                var nilaiPadi = Math.round(Math.round(gantang * 100) * pelaporanHargaPadi / 100);
+                var nilaiMal = nilaiPadi + pelaporanAngka('mal_nominal');
+                $('#pelaporan_rincian_fitrah').text(jiwa.toLocaleString('id-ID') + ' jiwa · ' + pelaporanRupiah(total));
+                $('#pelaporan_rincian_mal').text(pelaporanRupiah(nilaiMal));
                 total += nilaiMal;
-                $('#setoran_rincian_tunai').text(setoranRupiah(total - nilaiBeras - nilaiPadi));
-                $('#setoran_rincian_beras').text(setoranBarang(jiwaBeras * setoranTakaranBeras, 'kg', nilaiBeras));
-                $('#setoran_rincian_padi').text(setoranBarang(gantang, 'gantang', nilaiPadi));
-                $('#setoran_total').text(setoranRupiah(total));
+                $('#pelaporan_rincian_tunai').text(pelaporanRupiah(total - nilaiBeras - nilaiPadi));
+                $('#pelaporan_rincian_beras').text(pelaporanBarang(jiwaBeras * pelaporanTakaranBeras, 'kg', nilaiBeras));
+                $('#pelaporan_rincian_padi').text(pelaporanBarang(gantang, 'gantang', nilaiPadi));
+                $('#pelaporan_total').text(pelaporanRupiah(total));
             }
-            $('#form_data').on('input', 'input[type="hidden"]', updateSetoranTotal);
+            $('#form_data').on('input', 'input[type="hidden"]', updatePelaporanTotal);
 
-            updateSetoranTotal();
+            updatePelaporanTotal();
 
             ajaxFormSubmit({
                 formId: 'form_data',
-                method: '{{ $setoran ? 'PUT' : 'POST' }}',
-                url: '{{ $setoran ? route("$routePrefix.update", $encodedId) : route("$routePrefix.store") }}',
+                method: '{{ $pelaporan ? 'PUT' : 'POST' }}',
+                url: '{{ $pelaporan ? route("$routePrefix.update", $encodedId) : route("$routePrefix.store") }}',
                 onSuccess: function() {
                     window.location.href = '{{ route("$routePrefix.index") }}';
                 }

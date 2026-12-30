@@ -46,13 +46,13 @@ class PermissionGroupSeeder extends Seeder
                 ],
             ],
             [
-                'group_name' => 'Setoran Masjid',
+                'group_name' => 'Pelaporan Zakat',
                 'permissions' => [
-                    ['name' => 'setoran.view', 'description' => 'Melihat setoran zakat semua masjid'],
-                    ['name' => 'setoran.create', 'description' => 'Menginput setoran atas nama masjid'],
-                    ['name' => 'setoran.edit', 'description' => 'Mengoreksi setoran yang belum diverifikasi'],
-                    ['name' => 'setoran.delete', 'description' => 'Menghapus setoran yang belum diverifikasi'],
-                    ['name' => 'setoran.verify', 'description' => 'Memverifikasi dan mengembalikan setoran'],
+                    ['name' => 'pelaporan.view', 'description' => 'Melihat laporan zakat semua masjid'],
+                    ['name' => 'pelaporan.create', 'description' => 'Menginput laporan atas nama masjid'],
+                    ['name' => 'pelaporan.edit', 'description' => 'Mengoreksi laporan yang belum diverifikasi'],
+                    ['name' => 'pelaporan.delete', 'description' => 'Menghapus laporan yang belum diverifikasi'],
+                    ['name' => 'pelaporan.verify', 'description' => 'Memverifikasi dan mengembalikan laporan'],
                 ],
             ],
             [

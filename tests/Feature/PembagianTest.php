@@ -8,7 +8,7 @@ use App\Models\Masjid;
 use App\Models\Mustahik;
 use App\Models\Periode;
 use App\Models\PetugasMasjid;
-use App\Models\Setoran;
+use App\Models\Pelaporan;
 use App\Models\User;
 use App\Services\ZakatFitrah\PembagianService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,9 +70,9 @@ class PembagianTest extends TestCase
             ->map(fn($row) => ['id' => SecurityHelper::encode($row->id)] + $row->only(['name', 'persen_fitrah', 'persen_mal', 'persen_voucher']))->all(), $changes)];
     }
 
-    private function setoran(array $attributes): Setoran
+    private function pelaporan(array $attributes): Pelaporan
     {
-        return Setoran::factory()->status(Setoran::STATUS_VERIFIED)->create($attributes + ['periode_id' => $this->periode->id, 'masjid_id' => $this->petugas->masjid_id]);
+        return Pelaporan::factory()->status(Pelaporan::STATUS_VERIFIED)->create($attributes + ['periode_id' => $this->periode->id, 'masjid_id' => $this->petugas->masjid_id]);
     }
 
     /** Total 1447 H: fitrah Rp 29.796.000, mal Rp 310.242.000; Al-Majid menerima Rp 27.881.000. */
@@ -81,11 +81,11 @@ class PembagianTest extends TestCase
         $ketentuan = $this->periode->ketentuan()->createMany([['name' => 'A', 'harga_per_kg' => 1000], ['name' => 'B', 'harga_per_kg' => 400]]);
         $lain = Masjid::factory()->create();
         // 1.448 x 2.500 + 1 x 1.000 = Rp 3.621.000; sisanya 10.470 x 2.500 = Rp 26.175.000.
-        $this->setoran(['mal_nominal' => 24260000])->fitrah()->createMany([
+        $this->pelaporan(['mal_nominal' => 24260000])->fitrah()->createMany([
             ['ketentuan_zakat_id' => $ketentuan[0]->id, 'jiwa_lk' => 1448, 'jiwa_pr' => 0],
             ['ketentuan_zakat_id' => $ketentuan[1]->id, 'jiwa_lk' => 1, 'jiwa_pr' => 0],
         ]);
-        $this->setoran(['masjid_id' => $lain->id, 'mal_nominal' => 285982000])->fitrah()->create(['ketentuan_zakat_id' => $ketentuan[0]->id, 'jiwa_lk' => 10470, 'jiwa_pr' => 0]);
+        $this->pelaporan(['masjid_id' => $lain->id, 'mal_nominal' => 285982000])->fitrah()->create(['ketentuan_zakat_id' => $ketentuan[0]->id, 'jiwa_lk' => 10470, 'jiwa_pr' => 0]);
         $this->isi($this->petugas->masjid_id, [1, 37, 11, 2]);
         $this->isi($lain->id, [42, 441, 100, 133]);
 
@@ -156,19 +156,19 @@ class PembagianTest extends TestCase
     public function test_finalize_locks_the_numbers(): void
     {
         $this->asAdmin()->put($this->url('/finalize'))->assertStatus(409);
-        $setoran = $this->setoran(['mal_nominal' => 1000000]);
+        $pelaporan = $this->pelaporan(['mal_nominal' => 1000000]);
         $this->asAdmin()->put($this->url('/finalize'))->assertStatus(409)->assertJsonPath('message', 'Belum ada jumlah penerima untuk asnaf: Fakir, Miskin, Amil, Sabilillah.');
         $this->isi($this->petugas->masjid_id, [1, 2, 3, 4]);
-        $baru = $this->setoran(['tahap' => 2]);
-        $baru->forceFill(['status' => Setoran::STATUS_SUBMITTED])->save();
+        $baru = $this->pelaporan(['tahap' => 2]);
+        $baru->forceFill(['status' => Pelaporan::STATUS_SUBMITTED])->save();
         $this->asAdmin()->put($this->url('/finalize'))->assertStatus(409);
-        $baru->forceFill(['status' => Setoran::STATUS_RETURNED])->save();
+        $baru->forceFill(['status' => Pelaporan::STATUS_RETURNED])->save();
         $this->asAdmin()->put($this->url('/finalize'))->assertOk();
 
-        $baru->forceFill(['status' => Setoran::STATUS_SUBMITTED])->save();
-        $setoranUrl = fn(Setoran $row, string $aksi) => '/u/setoran/' . SecurityHelper::encode($row->id) . "/$aksi";
-        $this->asAdmin()->put($setoranUrl($baru, 'verify'))->assertStatus(409);
-        $this->asAdmin()->put($setoranUrl($setoran, 'return'), ['catatan_verifikasi' => 'x'])->assertStatus(409);
+        $baru->forceFill(['status' => Pelaporan::STATUS_SUBMITTED])->save();
+        $pelaporanUrl = fn(Pelaporan $row, string $aksi) => '/u/pelaporan/' . SecurityHelper::encode($row->id) . "/$aksi";
+        $this->asAdmin()->put($pelaporanUrl($baru, 'verify'))->assertStatus(409);
+        $this->asAdmin()->put($pelaporanUrl($pelaporan, 'return'), ['catatan_verifikasi' => 'x'])->assertStatus(409);
         $this->asAdmin()->put($this->url('/asnaf'), $this->asnaf())->assertStatus(409);
         $this->asAdmin()->put($this->url('/mustahik/' . SecurityHelper::encode($this->petugas->masjid_id)), $this->mustahik([9]))->assertStatus(409);
         $this->asAdmin()->put($this->url('/finalize'))->assertStatus(409);
@@ -176,7 +176,7 @@ class PembagianTest extends TestCase
 
         $this->asAdmin()->put($this->url('/unfinalize'))->assertOk();
         $this->asAdmin()->put($this->url('/unfinalize'))->assertStatus(409);
-        $this->asAdmin()->put($setoranUrl($baru, 'verify'))->assertOk();
+        $this->asAdmin()->put($pelaporanUrl($baru, 'verify'))->assertOk();
     }
 
     public function test_petugas_fills_own_masjid_and_sees_result_after_finalized(): void

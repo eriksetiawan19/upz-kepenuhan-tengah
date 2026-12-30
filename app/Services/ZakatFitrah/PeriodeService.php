@@ -9,8 +9,8 @@ use App\Helpers\SecurityHelper;
 use App\Models\Asnaf;
 use App\Models\Periode;
 use App\Models\KetentuanZakat;
-use App\Models\Setoran;
-use App\Models\SetoranFitrah;
+use App\Models\Pelaporan;
+use App\Models\PelaporanFitrah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -120,8 +120,8 @@ class PeriodeService
     }
 
     /**
-     * Nilai setoran dihitung dari harga periode, jadi harga tidak boleh berubah setelah ada setoran yang diverifikasi.
-     * Ketentuan yang sudah dipakai setoran (status apa pun) tidak boleh dihapus.
+     * Nilai laporan dihitung dari harga periode, jadi harga tidak boleh berubah setelah ada laporan yang diverifikasi.
+     * Ketentuan yang sudah dipakai laporan (status apa pun) tidak boleh dihapus.
      */
     private function guardHarga(Periode $periode, array $daftarKetentuan): void
     {
@@ -129,16 +129,16 @@ class PeriodeService
         $lama = $periode->ketentuan()->get();
 
         $dihapus = $lama->whereNotIn('id', $isian->keys())->pluck('id');
-        if (SetoranFitrah::whereIn('ketentuan_zakat_id', $dihapus)->exists()) {
-            throw new AppException('Ketentuan zakat yang sudah dipakai di setoran tidak bisa dihapus.', 409);
+        if (PelaporanFitrah::whereIn('ketentuan_zakat_id', $dihapus)->exists()) {
+            throw new AppException('Ketentuan zakat yang sudah dipakai di laporan tidak bisa dihapus.', 409);
         }
 
-        // Harga yang semula kosong (0) boleh diisi: belum ada setoran yang memakainya.
+        // Harga yang semula kosong (0) boleh diisi: belum ada laporan yang memakainya.
         $berubah = $periode->isDirty('takaran_beras')
             || ($periode->isDirty('harga_padi') && $periode->getOriginal('harga_padi'))
             || $lama->contains(fn($ketentuan) => $isian->has($ketentuan->id) && (int) $isian[$ketentuan->id]['harga_per_kg'] !== $ketentuan->harga_per_kg);
-        if ($berubah && $periode->setoran()->where('status', Setoran::STATUS_VERIFIED)->exists()) {
-            throw new AppException('Harga dan takaran tidak bisa diubah karena sudah ada setoran yang diverifikasi.', 409);
+        if ($berubah && $periode->pelaporan()->where('status', Pelaporan::STATUS_VERIFIED)->exists()) {
+            throw new AppException('Harga dan takaran tidak bisa diubah karena sudah ada laporan yang diverifikasi.', 409);
         }
     }
 
@@ -150,8 +150,8 @@ class PeriodeService
             if ($periode->status !== Periode::STATUS_UPCOMING) {
                 throw new AppException('Hanya periode yang belum dibuka yang bisa dihapus.', 409);
             }
-            if ($periode->setoran()->exists()) {
-                throw new AppException('Periode sudah memiliki setoran, tidak bisa dihapus.', 409);
+            if ($periode->pelaporan()->exists()) {
+                throw new AppException('Periode sudah memiliki laporan, tidak bisa dihapus.', 409);
             }
 
             $old = $this->logData($periode);

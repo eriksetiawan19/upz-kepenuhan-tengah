@@ -61,7 +61,7 @@ return [
         'tanggal_tutup' => 'tanggal tutup input',
         'takaran_beras' => 'takaran beras per jiwa',
         'harga_padi' => 'harga padi per gantang',
-        'tanggal' => 'tanggal setoran',
+        'tanggal' => 'tanggal laporan',
         'fitrah.*.ketentuan_id' => 'ketentuan zakat',
         'fitrah.*.jiwa_lk' => 'jumlah jiwa',
         'fitrah.*.jiwa_pr' => 'jumlah jiwa',

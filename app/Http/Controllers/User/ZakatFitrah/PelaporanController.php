@@ -7,26 +7,26 @@ use App\Helpers\ConstantsHelper;
 use App\Helpers\ResponseHelper;
 use App\Helpers\SecurityHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\User\ZakatFitrah\ReturnSetoranRequest;
-use App\Http\Requests\User\ZakatFitrah\SetoranRequest;
-use App\Models\Setoran;
-use App\Services\ZakatFitrah\SetoranService;
+use App\Http\Requests\User\ZakatFitrah\PelaporanRequest;
+use App\Http\Requests\User\ZakatFitrah\ReturnPelaporanRequest;
+use App\Models\Pelaporan;
+use App\Services\ZakatFitrah\PelaporanService;
 
-/** Setoran zakat semua masjid: verifikasi, dan input atas nama masjid. */
-class SetoranController extends Controller
+/** Laporan zakat semua masjid: verifikasi, dan input atas nama masjid. */
+class PelaporanController extends Controller
 {
     protected $module = 'zakat_fitrah';
-    protected $prefix = 'setoran';
-    protected $title = 'Setoran Masjid';
+    protected $prefix = 'pelaporan';
+    protected $title = 'Pelaporan Zakat';
 
-    public function __construct(private SetoranService $service)
+    public function __construct(private PelaporanService $service)
     {
         parent::__construct();
     }
 
     public function index()
     {
-        return view(ConstantsHelper::VIEW_USER_FOLDER . 'zakat-fitrah.setoran.index', $this->service->pageData());
+        return view(ConstantsHelper::VIEW_USER_FOLDER . 'zakat-fitrah.pelaporan.index', $this->service->pageData());
     }
 
     public function create()
@@ -45,35 +45,35 @@ class SetoranController extends Controller
         try {
             $data = $this->service->formData($id === null ? null : SecurityHelper::decodeOrFail($id));
         } catch (AppException $e) {
-            return redirect()->route('zakat_fitrah.setoran.index')->with('error', $e->getMessage());
+            return redirect()->route('zakat_fitrah.pelaporan.index')->with('error', $e->getMessage());
         }
 
-        return view('app.partials.setoran.form', $data + [
+        return view('app.partials.pelaporan.form', $data + [
             'encodedId' => $id,
             'pengurus' => true,
-            'web' => ['title' => $id === null ? 'Tambah Setoran' : 'Edit Setoran', 'page' => $this->prefix],
+            'web' => ['title' => $id === null ? 'Tambah Laporan' : 'Edit Laporan', 'page' => $this->prefix],
         ]);
     }
 
     public function detail($id)
     {
-        $setoran = $this->service->detail(SecurityHelper::decodeOrFail($id));
+        $pelaporan = $this->service->detail(SecurityHelper::decodeOrFail($id));
 
         return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_FIND, [
-            'html' => view('app.partials.setoran.detail', ['setoran' => $setoran])->render(),
+            'html' => view('app.partials.pelaporan.detail', ['pelaporan' => $pelaporan])->render(),
         ]);
     }
 
-    public function store(SetoranRequest $request)
+    public function store(PelaporanRequest $request)
     {
         $data = $request->validated();
         // Yang diinput pengurus langsung diajukan, tinggal diverifikasi.
-        $this->service->create((int) $data['masjid_id'], $data, Setoran::STATUS_SUBMITTED);
+        $this->service->create((int) $data['masjid_id'], $data, Pelaporan::STATUS_SUBMITTED);
 
         return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_ADD);
     }
 
-    public function update(SetoranRequest $request, $id)
+    public function update(PelaporanRequest $request, $id)
     {
         $this->service->update(SecurityHelper::decodeOrFail($id), $request->validated());
 
@@ -84,14 +84,14 @@ class SetoranController extends Controller
     {
         $this->service->verify(SecurityHelper::decodeOrFail($id));
 
-        return ResponseHelper::successResponse('Setoran berhasil diverifikasi');
+        return ResponseHelper::successResponse('Laporan berhasil diverifikasi');
     }
 
-    public function return(ReturnSetoranRequest $request, $id)
+    public function return(ReturnPelaporanRequest $request, $id)
     {
         $this->service->return(SecurityHelper::decodeOrFail($id), $request->validated()['catatan_verifikasi']);
 
-        return ResponseHelper::successResponse('Setoran dikembalikan ke masjid');
+        return ResponseHelper::successResponse('Laporan dikembalikan ke masjid');
     }
 
     public function destroy($id)

@@ -7,25 +7,25 @@ use App\Helpers\ConstantsHelper;
 use App\Helpers\ResponseHelper;
 use App\Helpers\SecurityHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Masjid\SetoranRequest;
-use App\Services\Masjid\SetoranService;
+use App\Http\Requests\Masjid\PelaporanRequest;
+use App\Services\Masjid\PelaporanService;
 use Illuminate\Http\Request;
 
-/** Setoran zakat milik masjid yang login. */
-class SetoranController extends Controller
+/** Laporan zakat milik masjid yang login. */
+class PelaporanController extends Controller
 {
     protected $module = 'masjid';
-    protected $prefix = 'setoran';
-    protected $title = 'Setoran Zakat';
+    protected $prefix = 'pelaporan';
+    protected $title = 'Pelaporan Zakat';
 
-    public function __construct(private SetoranService $service)
+    public function __construct(private PelaporanService $service)
     {
         parent::__construct();
     }
 
     public function index()
     {
-        return view(ConstantsHelper::VIEW_MASJID_FOLDER . 'setoran.index', $this->service->pageData());
+        return view(ConstantsHelper::VIEW_MASJID_FOLDER . 'pelaporan.index', $this->service->pageData());
     }
 
     public function datatable(Request $request)
@@ -49,33 +49,33 @@ class SetoranController extends Controller
         try {
             $data = $this->service->formData($id === null ? null : SecurityHelper::decodeOrFail($id));
         } catch (AppException $e) {
-            return redirect()->route('masjid.setoran.index')->with('error', $e->getMessage());
+            return redirect()->route('masjid.pelaporan.index')->with('error', $e->getMessage());
         }
 
-        return view('app.partials.setoran.form', $data + [
+        return view('app.partials.pelaporan.form', $data + [
             'encodedId' => $id,
             'pengurus' => false,
-            'web' => ['title' => $id === null ? 'Tambah Setoran' : 'Edit Setoran', 'page' => $this->prefix],
+            'web' => ['title' => $id === null ? 'Tambah Laporan' : 'Edit Laporan', 'page' => $this->prefix],
         ]);
     }
 
     public function detail($id)
     {
-        $setoran = $this->service->detail(SecurityHelper::decodeOrFail($id));
+        $pelaporan = $this->service->detail(SecurityHelper::decodeOrFail($id));
 
         return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_FIND, [
-            'html' => view('app.partials.setoran.detail', ['setoran' => $setoran])->render(),
+            'html' => view('app.partials.pelaporan.detail', ['pelaporan' => $pelaporan])->render(),
         ]);
     }
 
-    public function store(SetoranRequest $request)
+    public function store(PelaporanRequest $request)
     {
         $this->service->create($request->validated());
 
         return ResponseHelper::successResponse(ConstantsHelper::MSG_SUCCESS_ADD);
     }
 
-    public function update(SetoranRequest $request, $id)
+    public function update(PelaporanRequest $request, $id)
     {
         $this->service->update(SecurityHelper::decodeOrFail($id), $request->validated());
 
@@ -86,7 +86,7 @@ class SetoranController extends Controller
     {
         $this->service->submit(SecurityHelper::decodeOrFail($id));
 
-        return ResponseHelper::successResponse('Setoran berhasil diajukan');
+        return ResponseHelper::successResponse('Laporan berhasil diajukan');
     }
 
     public function destroy($id)
